@@ -1,7 +1,7 @@
-import {paymentKinds,pendingPayments,paymentRemaining} from './payments.js';
-import {cycleDay,inPeriod,dueDate,periodKey} from './period.js';
-import {cents,euros,localDate} from './finance.js';
-import {glyph,categoryIcon,shortDate} from './visuals.js';
+import {paymentKinds,pendingPayments,paymentRemaining} from './payments.js?v=5';
+import {cycleDay,inPeriod,dueDate,periodKey} from './period.js?v=5';
+import {cents,euros,localDate} from './finance.js?v=5';
+import {glyph,categoryIcon,shortDate} from './visuals.js?v=5';
 export function createPaymentUI({ui,context,prefix}){
  const {esc,money,button,field,select,dialog,confirmAction}=ui;
  function view(month){const ctx=context(),pending=pendingPayments(ctx.data.commitments||[],ctx.data.transactions,month,cycleDay(ctx.data));return `<section class="payments-section" id="${prefix}-payments"><div class="section-heading"><h2>Pagos que faltan</h2>${button(prefix+'-add','+ Añadir pago','text-button')}</div><p class="section-copy">Recibos, tarjeta y préstamos. Los importes variables pueden quedar pendientes.</p>${pending.rows.length?pending.rows.map(r=>`<button class="payment-line" data-action="${prefix}-${!r.unknown&&r.pending===0?'amount':'pay'}" data-id="${esc(r.item.id)}"><span class="category-symbol ${r.unknown?'amber':''}">${glyph(r.item.kind==='card'?'card':r.item.kind==='loan'?'loans':categoryIcon(r.item.name))}</span><span class="line-copy"><strong>${esc(r.item.name)}</strong><small>${r.paid?(r.pending>0?'Parcial · ':'Pagado · ')+money(r.paid):r.expected===0?'Sin cargo':shortDate(dueDate(month,r.item.day,cycleDay(ctx.data)))+' · '+paymentKinds[r.item.kind]}${r.item.kind==='loan'?' · Capital pendiente '+money(paymentRemaining(r.item,ctx.data.transactions)):''}</small></span><span class="payment-amount ${r.unknown?'pending-amount':''}">${r.unknown?'Importe pendiente':r.paid&&r.pending===0?'Al día':money(r.pending)}</span>${glyph('chevron')}</button>`).join(''):'<p class="quiet-empty">Añade aquí lo que se paga cada periodo: luz, agua, tarjeta o una cuota de préstamo.</p>'}</section>`;}

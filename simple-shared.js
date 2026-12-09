@@ -1,8 +1,8 @@
-import {sharedSummary} from './shared-finance.js';
-import {cycleDay,periodLabel} from './period.js';
-import {localDate} from './finance.js';
-import {savingAdvice} from './saving-advice.js';
-import {glyph,categories,categoryIcon,shortDate} from './visuals.js';
+import {sharedSummary} from './shared-finance.js?v=5';
+import {cycleDay,periodLabel} from './period.js?v=5';
+import {localDate} from './finance.js?v=5';
+import {savingAdvice} from './saving-advice.js?v=5';
+import {glyph,categories,categoryIcon,shortDate} from './visuals.js?v=5';
 export function adviceView(advice,{money,button},paymentAction){return `<section class="advice-strip"><span class="advice-symbol">${glyph('goals')}</span><div><h2>${advice.status==='estimate'?`Podrías ahorrar ${money(advice.amount)}${advice.additional?' más':''}`:'Antes de recomendarte un ahorro…'}</h2><p>${advice.message}</p>${advice.status==='estimate'?`<details><summary>Cómo se calcula</summary><p>Ya se han descontado los pagos conocidos. Se dejan ${money(advice.reserve)} para gasto habitual hasta el próximo cobro previsto y ${money(advice.buffer)} de colchón. Es una estimación con lo registrado.</p></details>`:''}</div>${advice.status==='pending'?button(paymentAction,'Ver pagos','text-button'):advice.status==='need-income'?button('quick-income','Anotar cobro','text-button'):''}</section>`;}
 export function commonView({month,ui,accounts,invitations,selectedId,user,error,loaded,ledgers,paymentView}){
  const {esc,money,head,button,empty}=ui,account=accounts.find(a=>a.id===selectedId);
