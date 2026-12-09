@@ -6,8 +6,9 @@ const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 auth.languageCode='es';
 // Los datos financieros no se persisten en disco ni se comparten entre cuentas.
-const db=initializeFirestore(app,{localCache:memoryLocalCache()});
-export async function initialize(){await setPersistence(auth,browserSessionPersistence);}
+// Long polling evita respuestas retenidas indefinidamente por proxies o antivirus.
+const db=initializeFirestore(app,{localCache:memoryLocalCache(),experimentalForceLongPolling:true});
+export async function initialize(){await setPersistence(auth,browserSessionPersistence);if(auth.currentUser)await refreshUser();}
 export const watchUser=callback=>onAuthStateChanged(auth,callback);
 export const login=(email,password)=>signInWithEmailAndPassword(auth,email,password);
 export async function register(email,password){const result=await createUserWithEmailAndPassword(auth,email,password);await sendEmailVerification(result.user);return result;}

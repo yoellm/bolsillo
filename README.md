@@ -54,6 +54,8 @@ La copia JSON exportada contiene datos sin cifrar: guárdala de forma privada y 
 
 Cada guardado es una transacción con revisión esperada; si otro dispositivo cambió los datos desde que abriste el formulario, el guardado se rechaza para que revises la nueva versión. Esta primera implementación admite un documento financiero por cuenta de hasta 700.000 bytes de JSON UTF-8. Al superar ese tamaño se impide guardar y se recomienda exportar y reducir historial; para volúmenes mayores se debe migrar a documentos por movimiento.
 
+La conexión usa long polling de Firestore para soportar redes que retienen respuestas en streaming. Cada fase inicial (sesión o primera lectura) tiene un límite de espera de 12 segundos: si no responde, se muestra un error con Reintentar y Salir y volver a entrar, sin dar por vacíos los datos ni guardarlos encima. Reintentar renueva el token de sesión, cancela suscripciones anteriores y descarta intentos obsoletos. La respuesta tardía de una lectura válida puede recuperar la vista automáticamente.
+
 ## Publicar en otro repositorio de GitHub
 
 1. Crea un repositorio vacío, por ejemplo `bolsillo`, en tu cuenta.
@@ -80,3 +82,5 @@ Las pruebas Node cubren el motor financiero y el estado de cuentas. Para las reg
 `npm run test:browser` requiere el servidor local, Auth Emulator en 9099, Firestore Emulator en 8080, Playwright y Edge instalados. Admite `PLAYWRIGHT_MODULE` y `BROWSER_CHANNEL`. Intercepta únicamente el módulo cliente en el navegador de pruebas para conectar el SDK real a emuladores; bloquea las APIs de producción. Comprueba registro/verificación, recuperación, 320/390/768/1440 px, operaciones financieras, copia/restauración, sincronización de dos dispositivos, conflictos, desconexión y cambio de Alice a Bob sin mezclar datos. Las capturas quedan en test-results, excluido del repositorio.
 
 `npm run test:browser:shared` comprueba en dos sesiones la creación e invitación a una cuenta común, cancelación y aceptación, aportaciones desiguales, pagos sin presupuestos, devoluciones, saldo arrastrado, edición/borrado, cálculo personal sin duplicados, conflictos y modo desconectado. Se ejecuta con el mismo servidor y emuladores.
+
+`node tests/browser-connection.cjs` simula un SDK bloqueado y una lectura sin respuesta; comprueba el límite de espera, el reintento, la salida de sesión y las capturas móvil/escritorio. No requiere emuladores. Para diagnosticar la incidencia de conexión también se ha comprobado el acceso a la web real con una cuenta temporal, eliminada al terminar y sin crear movimientos financieros.

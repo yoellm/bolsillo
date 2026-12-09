@@ -1,11 +1,13 @@
-import test from 'node:test';
+import test,{afterEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {createAccountStore} from '../account-store.js';
 import {blank} from '../finance.js';
 const alice={uid:'alice',email:'alice@example.test',emailVerified:true},bob={uid:'bob',email:'bob@example.test',emailVerified:true};
+const activeStores=new Set();
+afterEach(()=>{for(const store of activeStores)store.clear();activeStores.clear();});
 function fixture(){const listeners=[],writes=[],states=[];let commitImpl;
  const adapter={listen(uid,next,error){const item={uid,next,error,closed:false};listeners.push(item);return()=>item.closed=true;},async commit(uid,revision,payload){writes.push({uid,revision,payload});if(commitImpl)return commitImpl();return revision+1;}};
- const store=createAccountStore(adapter,state=>states.push(state));
+ const store=createAccountStore(adapter,state=>states.push(state));activeStores.add(store);
  const snapshot=(index=0,data=blank(),revision=0)=>listeners[index].next({exists:revision>0,record:revision?{schema:1,payload:JSON.stringify(data),revision}:undefined,fromCache:false,pending:false});
  return {store,listeners,writes,states,snapshot,setCommit(fn){commitImpl=fn;}};
 }
@@ -21,3 +23,5 @@ test('guardado de cuenta anterior no rellena la nueva sesión',async()=>{const f
 test('una revisión más reciente recibida durante un guardado no se pierde',async()=>{const f=fixture();f.store.open(alice);f.snapshot(0,blank(),1);let release;f.setCommit(()=>new Promise(resolve=>release=resolve));const pending=f.store.save(blank());const newer=blank();newer.plans['2026-12']={income:999,saving:0,budgets:{}};f.snapshot(0,newer,3);release(2);await pending;assert.equal(f.store.state.revision,3);assert.equal(f.store.state.data.plans['2026-12'].income,999);});
 test('sin conexión no se guardan ni se encolan datos',async()=>{const f=fixture();f.store.open(alice);f.snapshot();f.store.setOnline(false);await assert.rejects(f.store.save(blank()),/conexión/);assert.equal(f.writes.length,0);});
 test('rechaza registros remotos corruptos sin exponer datos',()=>{const f=fixture();f.store.open(alice);f.listeners[0].next({exists:true,record:{schema:1,payload:'{}',revision:1},fromCache:false});assert.equal(f.store.state.ready,false);assert.ok(f.store.state.error);assert.deepEqual(f.store.state.data,blank());});
+test('una conexión sin respuesta termina en error y una respuesta tardía puede recuperarla',async()=>{let next;const store=createAccountStore({listen(uid,callback){next=callback;return()=>{};}},()=>{},{timeoutMs:10});activeStores.add(store);store.open(alice);await new Promise(resolve=>setTimeout(resolve,25));assert.match(store.state.error.message,/no ha respondido/);assert.equal(store.state.ready,false);await assert.rejects(store.save(blank()));next({exists:false,fromCache:false,pending:false});assert.equal(store.state.ready,true);assert.equal(store.state.error,null);});
+test('una excepción al abrir la suscripción se muestra como error',()=>{const store=createAccountStore({listen(){throw Error('Conexión rechazada');}},()=>{});activeStores.add(store);assert.doesNotThrow(()=>store.open(alice));assert.match(store.state.error.message,/rechazada/);assert.equal(store.state.ready,false);});
