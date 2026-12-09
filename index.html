@@ -7,11 +7,12 @@
   <title>Bolsillo · Tu dinero, con perspectiva</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon-192.png"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css">
 </head>
-<body>
+<body class="account-locked">
+  <section id="auth-screen" aria-label="Acceso a Bolsillo"><div class="auth-shell"><a class="auth-brand" href="./">Bolsillo</a><div id="auth-content"><h1>Abriendo tu espacio…</h1><p>Conectando de forma segura.</p></div></div></section>
   <aside class="sidebar">
     <a class="brand" href="./" aria-label="Bolsillo, inicio"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 8h20v12a10 10 0 0 1-20 0Z"/><path d="M11 14h10"/></svg>Bolsillo<span>Tu dinero, con perspectiva.</span></a>
     <nav aria-label="Principal" id="nav"></nav>
-    <div class="sidebar-note"><span class="status-dot"></span> En este dispositivo<p>Tus datos se guardan aquí.<br>Haz copias en Ajustes.</p></div>
+    <div class="sidebar-note"><span class="status-dot"></span> <span id="sync-label">Conectando</span><p id="sidebar-email"></p><button class="sidebar-logout" data-action="logout">Cerrar sesión</button></div>
   </aside>
   <div class="workspace">
     <header class="topbar"><span id="page-title">Mi mes</span><div class="month-control"><button id="prev-month" class="icon-button" aria-label="Mes anterior">‹</button><input id="month" type="month" aria-label="Mes seleccionado"><button id="next-month" class="icon-button" aria-label="Mes siguiente">›</button></div><button class="primary" id="quick-add">+ <span>Añadir movimiento</span></button></header>

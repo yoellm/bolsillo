@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true;
+    }
+    function validRecord() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['schema', 'payload', 'revision', 'updatedAt'])
+        && data.keys().hasAll(['schema', 'payload', 'revision', 'updatedAt'])
+        && data.schema == 1
+        && data.payload is string && data.payload.size() <= 700000
+        && data.revision is int && data.revision >= 1
+        && data.updatedAt == request.time;
+    }
+    match /users/{uid}/private/finances {
+      allow get: if owner(uid);
+      allow create: if owner(uid) && validRecord() && request.resource.data.revision == 1;
+      allow update: if owner(uid) && validRecord()
+        && request.resource.data.revision == resource.data.revision + 1;
+      // Listados, borrado del documento y el resto de rutas quedan denegados.
+    }
+  }
+}

@@ -9,3 +9,23 @@
 .overview>div{min-width:0}@media(max-width:360px){.balance-bottom{flex-wrap:wrap}.balance{font-size:42px}.legend{column-gap:12px}.legend>div,.legend strong{font-size:11px}.balance-panel{padding:22px}}
 
 .budget-input{display:grid;grid-template-columns:1fr 105px 32px;gap:10px;align-items:center}.budget-input .icon-button{width:32px;margin-top:8px}.budget-input label{min-width:0}
+.account-locked>.sidebar,.account-locked>.workspace{display:none}
+#auth-screen{display:none;min-height:100dvh;background:#f3f6f4;padding:50px 24px;align-items:center;justify-content:center}
+.account-locked #auth-screen{display:flex}
+.auth-shell{width:100%;max-width:480px;padding:36px 38px;background:white;border-radius:16px}
+.auth-brand{display:inline-block;color:var(--green);font-size:29px;font-weight:650;letter-spacing:-.04em;text-decoration:none;margin-bottom:42px}
+#auth-content h1{font-size:31px;line-height:1.2;margin-bottom:18px;max-width:17ch}
+#auth-content>p{font-size:14px;color:var(--muted);margin:14px 0 24px;overflow-wrap:anywhere}
+#auth-form{margin-top:28px}
+#auth-form label{display:flex;flex-direction:column;gap:8px;font-size:13px;font-weight:600;margin-bottom:20px}
+#auth-form input{font-size:16px;border:1px solid #cbd9ce;border-radius:8px;background:#f7f9f6;min-height:48px;padding:11px 13px;color:var(--ink);width:100%;min-width:0}
+#auth-form>.primary{width:100%;min-height:48px;margin-top:3px}
+.auth-links{display:flex;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap}
+#auth-content .auth-privacy{font-size:12px;padding-top:22px;border-top:1px solid var(--line);margin:24px 0 0}
+#auth-content #auth-error{color:var(--red);font-size:13px;margin:18px 0 0;min-height:0}
+#auth-content #auth-message{color:#2e724f;font-size:13px;margin:18px 0 0}
+#auth-error:empty,#auth-message:empty{display:none}
+.auth-buttons{display:grid;gap:12px;margin:24px 0 12px}
+.sidebar-logout{background:transparent;color:#d9ee90;font-size:12px;padding:12px 0;min-height:42px;text-decoration:underline;text-underline-offset:4px}
+#sidebar-email{overflow-wrap:anywhere}
+@media(max-width:600px){#auth-screen{padding:24px 18px;align-items:flex-start;padding-top:calc(24px + env(safe-area-inset-top))}.auth-shell{padding:27px 24px}.auth-brand{margin-bottom:38px}#auth-content h1{font-size:29px}.auth-links{display:block}.auth-links .text-button{display:block;min-height:44px}.auth-buttons>button{min-height:48px}}

@@ -1,1 +1,1 @@
-{"name":"bolsillo","version":"1.0.0","private":true,"type":"module","scripts":{"test":"node --test tests/finance.test.mjs","start":"node server.cjs"}}
+{"name":"bolsillo","version":"1.0.0","private":true,"type":"module","scripts":{"test":"node --test tests/finance.test.mjs tests/account-store.test.mjs","start":"node server.cjs","test:rules":"node tests/firestore-rules.mjs","test:browser":"node tests/browser.cjs"},"devDependencies":{"@firebase/rules-unit-testing":"^6.0.0","firebase":"^13.4.0"},"overrides":{"@grpc/grpc-js":"1.13.6"}}

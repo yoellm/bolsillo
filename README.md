@@ -1,6 +1,6 @@
 # Bolsillo
 
-Aplicación de finanzas personales en español, instalable como PWA. HTML, CSS y JavaScript sin dependencias de producción. Separada del catálogo DEV3D.
+Aplicación de finanzas personales en español, instalable como PWA. HTML, CSS y JavaScript, con Firebase Authentication y Cloud Firestore. Separada del catálogo DEV3D. Configuración de la consola y reglas: [FIREBASE.md](FIREBASE.md).
 
 ## Abrir en el ordenador
 
@@ -23,7 +23,9 @@ Abre http://localhost:4174. En PowerShell con scripts bloqueados utiliza `npm.cm
 - Crear, editar y eliminar movimientos; filtros mensuales y por tipo.
 - Copia JSON y restauración validada con confirmación.
 - Demo opcional con datos ficticios. La aplicación empieza vacía.
-- Funcionamiento sin conexión tras la primera visita, iconos e instalación móvil.
+- Registro, inicio de sesión, verificación de correo y recuperación de contraseña.
+- Datos privados por usuario, sincronización entre dispositivos y detección de conflictos al editar.
+- Instalación móvil. Con la app abierta, lectura de lo cargado si se pierde la conexión; guardar requiere conexión.
 
 ## Cómo calcula
 
@@ -35,13 +37,17 @@ El disponible variable = ingresos − fijos − cuotas − ahorro reservado − 
 
 Los planes se heredan del último mes con plan anterior o igual al seleccionado. Editar un plan crea una versión en ese mes; no altera planes anteriores. Los fijos y préstamos son registros recurrentes compartidos: editar sus importes cambia la previsión de todos los meses en los que estén activos. Para un cambio de tarifa conservando historia, termina el fijo anterior y crea otro con el nuevo mes de inicio.
 
-El capital del préstamo disminuye solo por el principal de pagos registrados. La propuesta de principal estima intereses como saldo × TIN / 12: confirma el importe en tu recibo. No calcula TAE, comisiones ni calendarios bancarios. Los objetivos muestran las aportaciones acumuladas de todas las fechas. No hay cargos automáticos, pagos anuales automáticos ni sincronización entre dispositivos en esta versión.
+El capital del préstamo disminuye solo por el principal de pagos registrados. La propuesta de principal estima intereses como saldo × TIN / 12: confirma el importe en tu recibo. No calcula TAE, comisiones ni calendarios bancarios. Los objetivos muestran las aportaciones acumuladas de todas las fechas. No hay cargos automáticos ni pagos anuales automáticos en esta versión.
 
 ## Privacidad y copias
 
-Los datos quedan en localStorage del navegador, sin enviarse a un servidor. No hay inicio de sesión ni cifrado local. Cualquier persona con acceso al perfil del navegador podría verlos. El archivo JSON exportado también contiene datos sin cifrar. Exporta copias periódicamente; borrar datos del navegador elimina la información. No subas tus copias financieras a GitHub.
+Los datos se guardan en Cloud Firestore bajo `users/{uid}/private/finances`. Las reglas exigen sesión con correo verificado y coincidencia de uid. Solo se permite leer ese documento y crear/actualizar con revisión incremental; listados y otras rutas se deniegan. **Hay que publicar firestore.rules antes de usar datos reales**: el código del navegador no sustituye las reglas del servidor.
 
-La aplicación tiene una clave de almacenamiento propia. Si publicas varias copias bajo el mismo origen de GitHub Pages, compartirán localStorage. Un cambio de dominio u origen requiere exportar y restaurar la copia.
+Firestore usa caché solo en memoria; los datos financieros de las cuentas no se guardan en localStorage ni IndexedDB. La autenticación se conserva durante la sesión de la pestaña, también al recargar; al cerrar la pestaña o la app tendrás que entrar de nuevo. Cerrar sesión vacía datos y formularios. En dispositivos compartidos, cierra sesión al terminar. Las contraseñas las gestiona Firebase Authentication.
+
+La copia JSON exportada contiene datos sin cifrar: guárdala de forma privada y no la subas a GitHub. Si existe la copia local `bolsillo-v1` de la primera versión, no se adopta ni se sube automáticamente. En Ajustes puedes descargarla, importarla explícitamente a la cuenta actual o eliminarla. Al importar, restaurar, cargar demo o reiniciar se reemplazan los datos de esa cuenta en todos sus dispositivos, previa confirmación.
+
+Cada guardado es una transacción con revisión esperada; si otro dispositivo cambió los datos desde que abriste el formulario, el guardado se rechaza para que revises la nueva versión. Esta primera implementación admite un documento financiero por cuenta de hasta 700.000 bytes de JSON UTF-8. Al superar ese tamaño se impide guardar y se recomienda exportar y reducir historial; para volúmenes mayores se debe migrar a documentos por movimiento.
 
 ## Publicar en otro repositorio de GitHub
 
@@ -64,4 +70,6 @@ Todas las rutas son relativas para soportar repositorios de proyecto. Al cambiar
 npm test
 ```
 
-Pruebas del motor financiero mediante Node. `node tests/browser.cjs` ejecuta la comprobación Playwright con el servidor iniciado; requiere Playwright y Edge instalados. Admite `PLAYWRIGHT_MODULE` y `BROWSER_CHANNEL` para otras instalaciones. Comprueba 320, 390, 768 y 1440 px, operaciones reales, persistencia, copia/restauración y modo sin conexión. Las capturas se guardan en test-results, excluido del repositorio.
+Las pruebas Node cubren el motor financiero y el estado de cuentas. Para las reglas instala las dependencias con `npm ci`, inicia Firestore Emulator en el puerto 8080 con proyecto `demo-bolsillo` y ejecuta `npm run test:rules`. También se ejecutan en GitHub Actions con Java 21 y Firebase CLI.
+
+`npm run test:browser` requiere el servidor local, Auth Emulator en 9099, Firestore Emulator en 8080, Playwright y Edge instalados. Admite `PLAYWRIGHT_MODULE` y `BROWSER_CHANNEL`. Intercepta únicamente el módulo cliente en el navegador de pruebas para conectar el SDK real a emuladores; bloquea las APIs de producción. Comprueba registro/verificación, recuperación, 320/390/768/1440 px, operaciones financieras, copia/restauración, sincronización de dos dispositivos, conflictos, desconexión y cambio de Alice a Bob sin mezclar datos. Las capturas quedan en test-results, excluido del repositorio.
