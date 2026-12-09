@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#183e38"><meta name="description" content="Tus gastos, tus préstamos y tu próximo objetivo. Finanzas personales en tu dispositivo.">
+  <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Bolsillo · Tu dinero, con perspectiva</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon-192.png"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="./" aria-label="Bolsillo, inicio"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 8h20v12a10 10 0 0 1-20 0Z"/><path d="M11 14h10"/></svg>Bolsillo<span>Tu dinero, con perspectiva.</span></a>
+    <nav aria-label="Principal" id="nav"></nav>
+    <div class="sidebar-note"><span class="status-dot"></span> En este dispositivo<p>Tus datos se guardan aquí.<br>Haz copias en Ajustes.</p></div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar"><span id="page-title">Mi mes</span><div class="month-control"><button id="prev-month" class="icon-button" aria-label="Mes anterior">‹</button><input id="month" type="month" aria-label="Mes seleccionado"><button id="next-month" class="icon-button" aria-label="Mes siguiente">›</button></div><button class="primary" id="quick-add">+ <span>Añadir movimiento</span></button></header>
+    <main id="content" tabindex="-1"></main>
+    <footer>Hecho para ir a tu ritmo. <span>Importes en euros · Sin conexión bancaria</span></footer>
+  </div>
+  <dialog id="modal"><form id="editor"><div class="dialog-header"><h2 id="dialog-title"></h2><button type="button" class="icon-button" id="close-modal" aria-label="Cerrar">×</button></div><div id="fields"></div><p id="form-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary" id="cancel-modal">Cancelar</button><button type="submit" class="primary" id="save-modal">Guardar</button></div></form></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
