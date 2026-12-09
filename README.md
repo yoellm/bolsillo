@@ -84,7 +84,7 @@ Cada guardado es una transacción con revisión esperada; si otro dispositivo ca
 
 La conexión usa long polling de Firestore para soportar redes que retienen respuestas en streaming. Cada fase inicial (sesión o primera lectura) tiene un límite de espera de 12 segundos: si no responde, se muestra un error con Reintentar y Salir y volver a entrar, sin dar por vacíos los datos ni guardarlos encima. Reintentar renueva el token de sesión, cancela suscripciones anteriores y descarta intentos obsoletos. La respuesta tardía de una lectura válida puede recuperar la vista automáticamente.
 
-Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 7.
+Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 8.
 
 ## Publicar en otro repositorio de GitHub
 
@@ -125,3 +125,5 @@ La franja Gastos recurrentes muestra los cargos incluidos automáticamente en el
 Mi mes y En común muestran Gasto del periodo, con el detalle Ya registrado y Recurrentes previstos. Excluye ahorro y aportaciones comunes del gasto personal, mostradas aparte. Los importes desconocidos se señalan y no se tratan como cero confirmado.
 
 En común → Mi aportación permite definir una aportación recurrente para cada persona, con importe habitual, inicio y fin opcional. Se incluyen automáticamente como entrada común y salida de esa persona. Cada periodo permite reducirla, dejarla a cero o recuperar el habitual. Cambiar el habitual crea una versión desde el periodo seleccionado, conservando el pasado. Las aportaciones manuales de esa persona en ese periodo sustituyen hasta su importe previsto; los excesos se suman como entrada adicional. No se realizan transferencias reales.
+
+En Más → Presupuesto → Gastos fijos, Solo este periodo permite ajustar una compra puntual al mes de nómina seleccionado. La lista muestra el importe de ese periodo y, cuando hay un ajuste, el habitual como referencia. Editar habitual cambia la definición recurrente.

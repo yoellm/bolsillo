@@ -1,6 +1,6 @@
-import {localDate,monthOf} from './finance.js?v=7';
-import {cycleDay,inPeriod,periodRange,periodKey,shiftMonth,dueDate} from './period.js?v=7';
-import {validatePayments,pendingPayments} from './payments.js?v=7';
+import {localDate,monthOf} from './finance.js?v=8';
+import {cycleDay,inPeriod,periodRange,periodKey,shiftMonth,dueDate} from './period.js?v=8';
+import {validatePayments,pendingPayments} from './payments.js?v=8';
 export const blankShared=()=>({version:1,cycleDay:26,safetyBuffer:10000,commitments:[],contributionPlans:[],openingBalance:0,startDate:localDate(),transactions:[]});
 export function contributionPlan(data,uid,month){return (data.contributionPlans||[]).filter(p=>p.uid===uid&&p.start<=month).sort((a,b)=>a.start.localeCompare(b.start)).at(-1);}
 export function scheduledContributions(data,month){

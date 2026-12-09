@@ -1,4 +1,4 @@
-import {blank,validate} from './finance.js?v=7';
+import {blank,validate} from './finance.js?v=8';
 export const MAX_PAYLOAD_BYTES=700000;
 export function createAccountStore(adapter,notify,{empty=blank,validateData=validate,timeoutMs=12000}={}){
   let generation=0,unsubscribe=null,loadTimer=null;

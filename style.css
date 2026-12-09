@@ -72,3 +72,5 @@ button.movement-line{width:100%;text-align:left;color:inherit;cursor:pointer;fon
 .contribution-plan-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #dce5da}.contribution-plan-row small{display:block;color:#526b60;font-size:.8rem;margin-top:5px}.contribution-plan-row button{white-space:normal;text-align:right}.recurring-contributions{margin:12px 0 18px}
 
 .cash-flow .spending-breakdown{display:block;font-size:11px;line-height:1.6;color:#d0e0d5;margin-top:8px}.spending-breakdown b{font-weight:600;color:#edf5ee}
+
+.list-row.fixed-plan-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}.fixed-plan-row .row-actions{grid-column:1/-1;justify-content:flex-start;flex-wrap:wrap;gap:6px}.fixed-plan-row .row-name{min-width:0}.fixed-plan-row .row-name small{line-height:1.6}

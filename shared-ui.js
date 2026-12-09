@@ -1,11 +1,11 @@
-import {commonView} from './simple-shared.js?v=7';
-import {createPaymentUI} from './payment-ui.js?v=7';
-import {cycleDay,inPeriod,periodRange,periodLabel} from './period.js?v=7';
-import {glyph,categories,shortDate} from './visuals.js?v=7';
-import {createAccountStore} from './account-store.js?v=7';
-import {blankShared,validateShared,sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=7';
-import {localDate,euros,cents} from './finance.js?v=7';
-import {friendlyError} from './auth-ui.js?v=7';
+import {commonView} from './simple-shared.js?v=8';
+import {createPaymentUI} from './payment-ui.js?v=8';
+import {cycleDay,inPeriod,periodRange,periodLabel} from './period.js?v=8';
+import {glyph,categories,shortDate} from './visuals.js?v=8';
+import {createAccountStore} from './account-store.js?v=8';
+import {blankShared,validateShared,sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=8';
+import {localDate,euros,cents} from './finance.js?v=8';
+import {friendlyError} from './auth-ui.js?v=8';
 
 export function createSharedFeature({user,service,ui,onChange}){
   const {esc,money,head,button,row,empty,field,select,amountField,dialog,confirmAction,toast,download}=ui;
