@@ -25,3 +25,6 @@ La sugerencia de ahorro es orientativa y basada en dinero recibido (personal) o 
 ## Recurrentes automáticos
 
 Los gastos fijos y las cuotas se descuentan automáticamente en cada periodo, sin marcarlos como pagados. Cada uno permite variar el importe solo ese periodo, omitirlo con cero y recuperar el habitual. El resumen muestra gasto registrado y previsión recurrente diferenciados, con un total sin duplicados. Las aportaciones comunes también son recurrentes por persona: un ajuste mensual no altera otros periodos; cambiar el habitual crea una versión desde ese periodo. El disponible común es previsto, arrastra el sobrante del plan y avisa si faltan importes anteriores. La app no ejecuta movimientos bancarios.
+
+
+Los préstamos comunes pueden cubrirse con aportaciones adicionales al 50 % de las dos personas. Se vinculan a la cuota mensual, se ajustan con sus excepciones de periodo y terminan con el préstamo. Se distinguen por nombre en el historial y no modifican las aportaciones habituales. Activar o desactivar el reparto tiene vigencia desde el periodo seleccionado.

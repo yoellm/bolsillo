@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankShared,validateShared,sharedSummary,personalContributions} from '../shared-finance.js';
+import {blankShared,validateShared,sharedSummary,personalContributions,scheduledContributions} from '../shared-finance.js';
 import {blank,summary} from '../finance.js';
 const tx=(id,type,amount,date,who='alice')=>({id,type,amount,date,name:id,category:'',recordedBy:'alice',contributorUid:type==='contribution'?who:''});
 function fixture(){return {...blankShared(),openingBalance:20000,startDate:'2026-11-01',transactions:[tx('a','contribution',70000,'2026-11-02'),tx('b','contribution',60000,'2026-11-02','bob'),tx('rent','expense',80000,'2026-11-03'),tx('food','expense',15000,'2026-11-04'),tx('dec','contribution',70000,'2026-12-01'),tx('refund','income',1000,'2026-12-03')]};}
@@ -37,4 +37,26 @@ test('recibos automáticos conservan el sobrante y un cargo real sustituye su pr
  d.transactions.push({...tx('rent-paid','expense',30000,'2026-12-01'),commitmentId:'rent',principal:0});
  assert.equal(sharedSummary(d,'2027-02').available,40000);
  assert.equal(sharedSummary(d,'2026-12').periodSpending,30000);
+});
+
+test('dos préstamos reciben mitades extra sin duplicar aportaciones ni gastos privados',()=>{
+ const loan=(id,amount,end)=>({id,name:id,kind:'loan',amount,balance:100000,rate:0,day:1,start:'2026-12',end,periodAmounts:{},fundingPlans:[{start:'2026-12',memberUids:['alice','bob']}]});
+ const d={...blankShared(),openingBalance:10000,startDate:'2026-11-26',contributionPlans:[{uid:'alice',amount:70000,start:'2026-12',end:'',periodAmounts:{}},{uid:'bob',amount:60000,start:'2026-12',end:'',periodAmounts:{}}],commitments:[loan('first',12000,'2027-01'),loan('second',8000,'2027-02')]},ledgers=[{id:'home',name:'Casa',data:d}];
+ const personal=(uid,month)=>summary(blank(),month,personalContributions(ledgers,uid,month));
+ validateShared(d);assert.equal(sharedSummary(d,'2026-12').contributions,150000);assert.equal(sharedSummary(d,'2026-12').available,140000);assert.equal(personal('alice','2026-12').shared,80000);assert.equal(personal('bob','2026-12').shared,70000);assert.equal(personal('alice','2026-12').periodSpending,0);
+ d.transactions.push(tx('combined-transfer','contribution',80000,'2026-12-01'));
+ assert.equal(sharedSummary(d,'2026-12').contributions,150000);assert.equal(personal('alice','2026-12').shared,80000);assert.equal(scheduledContributions(d,'2026-12').filter(t=>t.contributorUid==='alice').length,0);
+ d.commitments[0].periodAmounts['2027-01']=10000;d.commitments[1].periodAmounts['2027-01']=0;
+ assert.equal(personal('alice','2027-01').shared,75000);assert.equal(personal('bob','2027-01').shared,65000);assert.equal(personal('alice','2027-02').shared,74000);assert.equal(personal('alice','2027-03').shared,70000);
+ d.commitments[0].periodAmounts['2027-01']=12001;
+ assert.equal(personal('alice','2027-01').shared,76001);assert.equal(personal('bob','2027-01').shared,66000);assert.equal(sharedSummary(d,'2027-01').contributions,142001);
+ d.commitments[0].fundingPlans.push({start:'2027-01',memberUids:[]});assert.equal(personal('alice','2026-12').shared,80000);assert.equal(personal('alice','2027-01').shared,70000);
+ d.commitments[0].fundingPlans[0].memberUids=['alice','alice'];assert.throws(()=>validateShared(d));
+});
+
+test('extras funcionan sin aportación habitual y una cuota real no los duplica',()=>{
+ const d={...blankShared(),startDate:'2026-11-26',commitments:[{id:'loan',name:'Cuota',kind:'loan',amount:10001,balance:50000,rate:0,day:1,start:'2026-12',end:'2026-12',periodAmounts:{},fundingPlans:[{start:'2026-12',memberUids:['a','b']}]}]};
+ assert.deepEqual(scheduledContributions(d,'2026-12').map(t=>t.amount),[5001,5000]);assert.equal(sharedSummary(d,'2026-12').available,0);
+ d.transactions.push({...tx('paid','expense',10001,'2026-12-01'),commitmentId:'loan',principal:10001});assert.equal(sharedSummary(d,'2026-12').available,0);assert.equal(sharedSummary(d,'2026-12').contributions,10001);assert.equal(scheduledContributions(d,'2027-01').length,0);
+ d.contributionPlans=[{uid:'a',amount:100,start:'2027-01',end:'',periodAmounts:{}}];assert.equal(scheduledContributions(d,'2026-12').length,2);
 });

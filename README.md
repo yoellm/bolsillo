@@ -84,7 +84,7 @@ Cada guardado es una transacción con revisión esperada; si otro dispositivo ca
 
 La conexión usa long polling de Firestore para soportar redes que retienen respuestas en streaming. Cada fase inicial (sesión o primera lectura) tiene un límite de espera de 12 segundos: si no responde, se muestra un error con Reintentar y Salir y volver a entrar, sin dar por vacíos los datos ni guardarlos encima. Reintentar renueva el token de sesión, cancela suscripciones anteriores y descarta intentos obsoletos. La respuesta tardía de una lectura válida puede recuperar la vista automáticamente.
 
-Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 8.
+Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 9.
 
 ## Publicar en otro repositorio de GitHub
 
@@ -127,3 +127,10 @@ Mi mes y En común muestran Gasto del periodo, con el detalle Ya registrado y Re
 En común → Mi aportación permite definir una aportación recurrente para cada persona, con importe habitual, inicio y fin opcional. Se incluyen automáticamente como entrada común y salida de esa persona. Cada periodo permite reducirla, dejarla a cero o recuperar el habitual. Cambiar el habitual crea una versión desde el periodo seleccionado, conservando el pasado. Las aportaciones manuales de esa persona en ese periodo sustituyen hasta su importe previsto; los excesos se suman como entrada adicional. No se realizan transferencias reales.
 
 En Más → Presupuesto → Gastos fijos, Solo este periodo permite ajustar una compra puntual al mes de nómina seleccionado. La lista muestra el importe de ese periodo y, cuando hay un ajuste, el habitual como referencia. Editar habitual cambia la definición recurrente.
+
+
+### Préstamos comunes con aportaciones extra
+
+En En común, abre Recibos, tarjeta y préstamos y añade o edita un préstamo. En Cómo cubrís esta cuota, elige Aportaciones extra al 50 %. Requiere que ambas personas sean miembros de la cuenta. Cada cuota genera dos aportaciones extra vinculadas al préstamo, además de las habituales; cada persona ve solo su salida personal. El cargo de la cuota sigue en la cuenta común una sola vez. El formulario muestra lo que aporta cada persona. Si la cuota tiene un céntimo impar, lo cubre la primera persona de la lista.
+
+Cambiar u omitir una cuota solo ese periodo ajusta también las dos aportaciones extra. Terminan al finalizar el préstamo o cuando ya no queda cuota activa. Activar o desactivar el reparto se aplica desde el periodo elegido y conserva el historial anterior. Las transferencias registradas cubren primero la aportación habitual y después los extras, para reconciliar también una transferencia que incluya ambos importes sin duplicarla. Las aportaciones son previsiones de la app; no se ejecutan transferencias reales.

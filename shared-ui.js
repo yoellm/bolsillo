@@ -1,11 +1,11 @@
-import {commonView} from './simple-shared.js?v=8';
-import {createPaymentUI} from './payment-ui.js?v=8';
-import {cycleDay,inPeriod,periodRange,periodLabel} from './period.js?v=8';
-import {glyph,categories,shortDate} from './visuals.js?v=8';
-import {createAccountStore} from './account-store.js?v=8';
-import {blankShared,validateShared,sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=8';
-import {localDate,euros,cents} from './finance.js?v=8';
-import {friendlyError} from './auth-ui.js?v=8';
+import {commonView} from './simple-shared.js?v=9';
+import {createPaymentUI} from './payment-ui.js?v=9';
+import {cycleDay,inPeriod,periodRange,periodLabel} from './period.js?v=9';
+import {glyph,categories,shortDate} from './visuals.js?v=9';
+import {createAccountStore} from './account-store.js?v=9';
+import {blankShared,validateShared,sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=9';
+import {localDate,euros,cents} from './finance.js?v=9';
+import {friendlyError} from './auth-ui.js?v=9';
 
 export function createSharedFeature({user,service,ui,onChange}){
   const {esc,money,head,button,row,empty,field,select,amountField,dialog,confirmAction,toast,download}=ui;
@@ -32,7 +32,7 @@ export function createSharedFeature({user,service,ui,onChange}){
   const personalReady=()=>loadedAccounts&&!error&&accounts.every(a=>ledgers.get(a.id)?.state.ready);
   function personalMovements(month){return personalContributions(accounts.filter(a=>ledgers.get(a.id)?.state.ready).map(a=>({...a,data:ledgers.get(a.id).state.data})),user.uid,month);}
   function pendingNotice(){return personalReady()?'':`<div class="shared-notice" role="status"><p>${error?'No se han podido cargar tus cuentas compartidas. El disponible personal se mostrará cuando podamos incluir sus aportaciones.':'Cargando tus aportaciones a cuentas compartidas…'}</p>${button('goto-shared','Ver estado','text-button')}</div>`;}
-  const paymentUI=createPaymentUI({ui,prefix:'shared-pay',context:()=>{const account=selected(),store=ledgers.get(account.id),state=store.state;return {data:state.data,shared:true,uid:user.uid,save:next=>{ensureOnline();return store.save(next,state.revision);}};}});
+  const paymentUI=createPaymentUI({ui,prefix:'shared-pay',context:()=>{const account=selected(),store=ledgers.get(account.id),state=store.state;return {data:state.data,shared:true,uid:user.uid,members:account.memberUids.map(uid=>({uid,name:uid===user.uid?'Tú':account.memberEmails[uid]?.split('@')[0]||'Tu pareja'})),save:next=>{ensureOnline();return store.save(next,state.revision);}};}});
   function view(month){return commonView({month,ui,accounts,invitations,selectedId,user,error,loaded:loadedAccounts&&loadedInvites,ledgers,paymentView:paymentUI.view});}
   function ensureOnline(){if(!navigator.onLine)throw Error('Necesitas conexión para guardar en la cuenta compartida.');if(!alive)throw Error('La sesión ha cambiado.');}
   function create(){dialog('Vuestra cuenta compartida',field('shared-name','Nombre de la cuenta','Casa','text','required maxlength="100"')+field('opening','Saldo que ya hay en la cuenta (€)',0,'number','min="0" max="1000000000" step="0.01" required inputmode="decimal"')+field('startDate','Fecha de ese saldo',localDate(),'date',`required max="${localDate()}"`)+'<p class="field-help">Empezad desde ese saldo y registrad solo los movimientos posteriores. No hace falta fijar un presupuesto para comida ni para otros gastos.</p>',async f=>{ensureOnline();const ledger={...blankShared(),openingBalance:cents(f.get('opening')),startDate:f.get('startDate')};validateShared(ledger);const id=await service.create(f.get('shared-name').trim(),ledger);if(!alive)return;selectedId=id;publish();});}

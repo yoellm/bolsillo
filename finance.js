@@ -63,5 +63,5 @@ export function validate(data) {
   validatePayments(data.commitments||[],data.transactions);
   return data;
 }
-import {cycleDay,inPeriod,periodRange} from './period.js?v=8';
-import {validatePayments,pendingPayments} from './payments.js?v=8';
+import {cycleDay,inPeriod,periodRange} from './period.js?v=9';
+import {validatePayments,pendingPayments} from './payments.js?v=9';
