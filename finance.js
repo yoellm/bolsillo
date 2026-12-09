@@ -6,8 +6,8 @@ export function blank() { return {version:1,plans:{},fixed:[],loans:[],goals:[],
 export function planAt(data, month) { const key = Object.keys(data.plans).filter(k=>k<=month).sort().at(-1); return key ? data.plans[key] : {income:0,saving:0,budgets:{}}; }
 export function active(item, month) { return item.start<=month && (!item.end || item.end>=month); }
 export function remaining(loan, transactions, month='9999-12') { return Math.max(0,loan.balance-transactions.filter(t=>t.type==='loan'&&t.link===loan.id&&monthOf(t.date)<=month).reduce((s,t)=>s+(t.principal||0),0)); }
-export function summary(data, month) {
-  const plan=planAt(data,month), tx=data.transactions.filter(t=>monthOf(t.date)===month);
+export function summary(data, month, contributions=[]) {
+  const plan=planAt(data,month), tx=[...data.transactions,...contributions].filter(t=>monthOf(t.date)===month);
   const actualIncome=tx.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
   const income=Math.max(plan.income,actualIncome);
   const fixedItems=data.fixed.filter(f=>active(f,month));
@@ -18,10 +18,11 @@ export function summary(data, month) {
   const variableRows=categories.map(category=>({category,budget:plan.budgets[category]||0,spent:tx.filter(t=>t.type==='variable'&&t.category===category).reduce((s,t)=>s+t.amount,0)}));
   const variable=variableRows.reduce((s,r)=>s+Math.max(r.budget,r.spent),0);
   const saved=tx.filter(t=>t.type==='saving').reduce((s,t)=>s+t.amount,0), saving=Math.max(plan.saving,saved);
-  const spent=tx.filter(t=>['variable','fixed','loan'].includes(t.type)).reduce((s,t)=>s+t.amount,0);
-  const margin=income-fixed-loans-variable-saving;
-  const available=income-fixed-loans-saving-variableRows.reduce((s,r)=>s+r.spent,0);
-  return {plan,tx,income,actualIncome,fixed,loans,variable,variableRows,saving,saved,spent,margin,available,fixedItems,loanItems};
+  const shared=tx.filter(t=>t.type==='shared').reduce((s,t)=>s+t.amount,0);
+  const spent=tx.filter(t=>['variable','fixed','loan','shared'].includes(t.type)).reduce((s,t)=>s+t.amount,0);
+  const margin=income-fixed-loans-variable-saving-shared;
+  const available=income-fixed-loans-saving-shared-variableRows.reduce((s,r)=>s+r.spent,0);
+  return {plan,tx,income,actualIncome,fixed,loans,variable,variableRows,saving,saved,spent,margin,available,fixedItems,loanItems,shared};
 }
 export function previousMonth(month) { const [y,m]=month.split('-').map(Number); return `${m===1?y-1:y}-${String(m===1?12:m-1).padStart(2,'0')}`; }
 export function validate(data) {

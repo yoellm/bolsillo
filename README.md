@@ -25,6 +25,7 @@ Abre http://localhost:4174. En PowerShell con scripts bloqueados utiliza `npm.cm
 - Demo opcional con datos ficticios. La aplicación empieza vacía.
 - Registro, inicio de sesión, verificación de correo y recuperación de contraseña.
 - Datos privados por usuario, sincronización entre dispositivos y detección de conflictos al editar.
+- Cuenta compartida para dos personas: saldo inicial, invitación por correo, aportaciones de cada uno, gastos y devoluciones. Saldo acumulado sin presupuestos por categoría.
 - Instalación móvil. Con la app abierta, lectura de lo cargado si se pierde la conexión; guardar requiere conexión.
 
 ## Cómo calcula
@@ -33,7 +34,9 @@ Todos los importes internos son céntimos enteros. El resumen es una **previsió
 
 Los ingresos del resumen son el mayor entre el ingreso previsto y los ingresos registrados ese mes. Si cobras menos de lo previsto, ajusta el plan. Cada fijo o préstamo reserva el mayor entre su cuota prevista y los pagos vinculados del mes. Los pagos parciales mantienen la reserva pendiente y los excesos aumentan el coste. Las cuotas ya liquidadas dejan de reservarse el mes siguiente; los días 29–31 deben interpretarse como fin de mes cuando no existan.
 
-El disponible variable = ingresos − fijos − cuotas − ahorro reservado − gastos variables registrados. El margen sin asignar descuenta además el resto de cada presupuesto variable: se reserva el mayor entre el límite de cada categoría y lo gastado. El ahorro reserva el mayor entre la cantidad prevista y las aportaciones registradas ese mes, sin duplicarlas.
+En **En común**, el saldo registrado es el saldo inicial más aportaciones e ingresos menos gastos. El sobrante pasa al mes siguiente. Las categorías de gasto son etiquetas opcionales, sin presupuestos ni límites. Las aportaciones se atribuyen a una de las dos personas y se descuentan automáticamente de su disponible personal una sola vez. Ambos pueden registrar la aportación del otro, sin poder leer ni escribir su documento financiero privado. Las copias personales no duplican esos movimientos derivados. Si antes guardabas alquiler/comida comunes en tu plan personal, retira esos pagos para evitar duplicarlos al registrar las aportaciones.
+
+El disponible variable = ingresos − fijos − cuotas − ahorro reservado − gastos variables registrados − aportaciones a cuentas comunes. El margen sin asignar descuenta además el resto de cada presupuesto variable: se reserva el mayor entre el límite de cada categoría y lo gastado. El ahorro reserva el mayor entre la cantidad prevista y las aportaciones registradas ese mes, sin duplicarlas. Si las cuentas compartidas no han terminado de cargar o fallan, se oculta el disponible para no mostrarlo sin descontar las aportaciones.
 
 Los planes se heredan del último mes con plan anterior o igual al seleccionado. Editar un plan crea una versión en ese mes; no altera planes anteriores. Los fijos y préstamos son registros recurrentes compartidos: editar sus importes cambia la previsión de todos los meses en los que estén activos. Para un cambio de tarifa conservando historia, termina el fijo anterior y crea otro con el nuevo mes de inicio.
 
@@ -42,6 +45,8 @@ El capital del préstamo disminuye solo por el principal de pagos registrados. L
 ## Privacidad y copias
 
 Los datos se guardan en Cloud Firestore bajo `users/{uid}/private/finances`. Las reglas exigen sesión con correo verificado y coincidencia de uid. Solo se permite leer ese documento y crear/actualizar con revisión incremental; listados y otras rutas se deniegan. **Hay que publicar firestore.rules antes de usar datos reales**: el código del navegador no sustituye las reglas del servidor.
+
+Las cuentas comunes usan `households/{householdId}` (metadatos y dos miembros como máximo) y `households/{householdId}/private/finances` (saldo inicial y movimientos). `householdInvites/{id}` contiene las invitaciones al correo verificado; aceptarlas une exactamente a esa persona y consume la invitación en una operación atómica. Las consultas filtran por pertenencia o correo. No se comparten presupuestos, ingresos, préstamos ni objetivos personales. Los miembros pueden modificar el historial común; no hay auditoría inmutable ni salida/expulsión de miembros en esta versión.
 
 Firestore usa caché solo en memoria; los datos financieros de las cuentas no se guardan en localStorage ni IndexedDB. La autenticación se conserva durante la sesión de la pestaña, también al recargar; al cerrar la pestaña o la app tendrás que entrar de nuevo. Cerrar sesión vacía datos y formularios. En dispositivos compartidos, cierra sesión al terminar. Las contraseñas las gestiona Firebase Authentication.
 
@@ -73,3 +78,5 @@ npm test
 Las pruebas Node cubren el motor financiero y el estado de cuentas. Para las reglas instala las dependencias con `npm ci`, inicia Firestore Emulator en el puerto 8080 con proyecto `demo-bolsillo` y ejecuta `npm run test:rules`. También se ejecutan en GitHub Actions con Java 21 y Firebase CLI.
 
 `npm run test:browser` requiere el servidor local, Auth Emulator en 9099, Firestore Emulator en 8080, Playwright y Edge instalados. Admite `PLAYWRIGHT_MODULE` y `BROWSER_CHANNEL`. Intercepta únicamente el módulo cliente en el navegador de pruebas para conectar el SDK real a emuladores; bloquea las APIs de producción. Comprueba registro/verificación, recuperación, 320/390/768/1440 px, operaciones financieras, copia/restauración, sincronización de dos dispositivos, conflictos, desconexión y cambio de Alice a Bob sin mezclar datos. Las capturas quedan en test-results, excluido del repositorio.
+
+`npm run test:browser:shared` comprueba en dos sesiones la creación e invitación a una cuenta común, cancelación y aceptación, aportaciones desiguales, pagos sin presupuestos, devoluciones, saldo arrastrado, edición/borrado, cálculo personal sin duplicados, conflictos y modo desconectado. Se ejecuta con el mismo servidor y emuladores.

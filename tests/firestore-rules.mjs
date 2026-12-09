@@ -20,3 +20,4 @@ try{
  assert.equal((await getDoc(ref(a))).data().revision,2);
  console.log('PASS reglas: propietario verificado, aislamiento de cuentas, anónimo/no verificado denegados, revisiones, tamaño, campos y rutas privadas.');
 }finally{await env.cleanup();}
+await import('./firestore-shared-rules.mjs');

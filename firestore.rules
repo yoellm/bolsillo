@@ -1,6 +1,9 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function verified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
     function owner(uid) {
       return request.auth != null
         && request.auth.uid == uid
@@ -21,6 +24,92 @@ service cloud.firestore {
       allow update: if owner(uid) && validRecord()
         && request.resource.data.revision == resource.data.revision + 1;
       // Listados, borrado del documento y el resto de rutas quedan denegados.
+    }
+    function member(householdId) {
+      return verified() && request.auth.uid in get(/databases/$(database)/documents/households/$(householdId)).data.memberUids;
+    }
+    function memberAfter(householdId) {
+      return verified() && request.auth.uid in getAfter(/databases/$(database)/documents/households/$(householdId)).data.memberUids;
+    }
+    function validHouse(data) {
+      return data.keys().hasOnly(['name','ownerUid','memberUids','memberEmails','inviteId','inviteEmail','createdAt'])
+        && data.keys().hasAll(['name','ownerUid','memberUids','memberEmails','inviteId','inviteEmail','createdAt'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.ownerUid is string && data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 2
+        && data.memberUids.toSet().size() == data.memberUids.size()
+        && data.ownerUid in data.memberUids && data.memberEmails is map
+        && data.memberEmails.keys().toSet() == data.memberUids.toSet()
+        && data.inviteId is string && data.inviteEmail is string;
+    }
+    function inviteLink(householdId,data) {
+      let invite = getAfter(/databases/$(database)/documents/householdInvites/$(data.inviteId)).data;
+      return data.memberUids.size() == 1 && invite.householdId == householdId
+        && invite.ownerUid == data.ownerUid && invite.inviteeEmail == data.inviteEmail;
+    }
+    function acceptedJoin(before,after) {
+      let invite = get(/databases/$(database)/documents/householdInvites/$(before.inviteId)).data;
+      return before.memberUids.size() == 1 && !(request.auth.uid in before.memberUids)
+        && invite.inviteeEmail == request.auth.token.email.lower()
+        && invite.ownerUid == before.ownerUid
+        && after.memberUids == before.memberUids.concat([request.auth.uid])
+        && after.memberEmails.diff(before.memberEmails).affectedKeys().hasOnly([request.auth.uid])
+        && after.memberEmails[request.auth.uid] == request.auth.token.email.lower()
+        && after.inviteId == '' && after.inviteEmail == ''
+        && !existsAfter(/databases/$(database)/documents/householdInvites/$(before.inviteId));
+    }
+    match /households/{householdId} {
+      allow read: if verified() && request.auth.uid in resource.data.memberUids;
+      allow create: if verified() && validHouse(request.resource.data)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.memberUids == [request.auth.uid]
+        && request.resource.data.memberEmails[request.auth.uid] == request.auth.token.email.lower()
+        && request.resource.data.inviteId == '' && request.resource.data.inviteEmail == ''
+        && request.resource.data.createdAt == request.time;
+      allow update: if verified() && validHouse(request.resource.data)
+        && request.resource.data.name == resource.data.name
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (
+          (request.auth.uid == resource.data.ownerUid
+            && request.resource.data.memberUids == resource.data.memberUids
+            && request.resource.data.memberEmails == resource.data.memberEmails
+            && ((request.resource.data.inviteId == '' && request.resource.data.inviteEmail == '')
+              || inviteLink(householdId,request.resource.data)))
+          || acceptedJoin(resource.data,request.resource.data)
+        );
+      match /private/finances {
+        allow get: if member(householdId);
+        allow create: if memberAfter(householdId) && validRecord() && request.resource.data.revision == 1;
+        allow update: if member(householdId) && memberAfter(householdId) && validRecord()
+          && request.resource.data.revision == resource.data.revision + 1;
+      }
+    }
+    match /householdInvites/{inviteId} {
+      allow read: if verified() && (resource.data.ownerUid == request.auth.uid
+        || resource.data.inviteeEmail == request.auth.token.email.lower());
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['householdId','householdName','ownerUid','fromEmail','inviteeEmail','createdAt'])
+        && request.resource.data.keys().hasAll(['householdId','householdName','ownerUid','fromEmail','inviteeEmail','createdAt'])
+        && request.resource.data.householdId is string && request.resource.data.householdName is string
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.fromEmail == request.auth.token.email.lower()
+        && request.resource.data.inviteeEmail is string
+        && request.resource.data.inviteeEmail.size() <= 254
+        && request.resource.data.inviteeEmail.matches('^[^@ ]+@[^@ ]+\\.[^@ ]+$')
+        && request.resource.data.inviteeEmail == request.resource.data.inviteeEmail.lower()
+        && request.resource.data.inviteeEmail != request.auth.token.email.lower()
+        && request.resource.data.createdAt == request.time
+        && get(/databases/$(database)/documents/households/$(request.resource.data.householdId)).data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/households/$(request.resource.data.householdId)).data.memberUids.size() == 1
+        && get(/databases/$(database)/documents/households/$(request.resource.data.householdId)).data.name == request.resource.data.householdName
+        && getAfter(/databases/$(database)/documents/households/$(request.resource.data.householdId)).data.inviteId == inviteId
+        && getAfter(/databases/$(database)/documents/households/$(request.resource.data.householdId)).data.inviteEmail == request.resource.data.inviteeEmail;
+      allow delete: if verified() && (
+        request.auth.uid == resource.data.ownerUid
+        || (request.auth.token.email.lower() == resource.data.inviteeEmail
+          && request.auth.uid in getAfter(/databases/$(database)/documents/households/$(resource.data.householdId)).data.memberUids
+          && getAfter(/databases/$(database)/documents/households/$(resource.data.householdId)).data.inviteId == '')
+      );
     }
   }
 }

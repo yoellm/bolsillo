@@ -10,3 +10,4 @@ Interfaz de uso diario en móvil, legible con luz de día. Fondo verde gris clar
 - Formularios en modal accesible con etiquetas, validación y confirmación de borrado.
 - Animación solo al abrir el diálogo y ajustar barras; respetar movimiento reducido.
 - Acceso a cuenta en pantalla dedicada con correo, contraseña, registro, recuperación y verificación. El panel se oculta durante carga, al salir o ante errores de acceso. La cuenta y el estado de sincronización aparecen en la barra lateral y Ajustes.
+- En común: saldo registrado y movimientos reales, sin límites por categoría. Miembros e invitaciones visibles; formularios breves para aportación, gasto o devolución. El resumen personal distingue las aportaciones comunes de los gastos particulares.

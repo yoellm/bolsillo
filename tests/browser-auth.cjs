@@ -12,8 +12,11 @@ exports.setup=async(context,page,output)=>{
  assert.ok((await fetch(authBase+'/emulator/v1/projects/'+project+'/oobCodes')).ok,'Arranca Auth y Firestore Emulator.');await route(context);await page.goto(base);await page.getByRole('heading',{name:'Tu dinero, en tu espacio.'}).waitFor();assert.equal(await page.locator('.workspace').isVisible(),false);
  for(const width of [320,390,1440]){await page.setViewportSize({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`auth overflow ${width}`);if(width!==320)await page.screenshot({path:path.join(output,`auth-${width}.png`),fullPage:true});}
  await page.getByRole('button',{name:'He olvidado mi contraseña',exact:true}).click();await page.locator('#auth-form [name="email"]').fill('nobody@example.test');await page.getByRole('button',{name:'Enviar enlace',exact:true}).click();await page.locator('#auth-message').filter({hasText:'Si hay una cuenta'}).waitFor();await page.getByRole('button',{name:'Volver a iniciar sesión'}).click();
- alice=`alice-${Date.now()}@example.test`;await register(page,alice);await page.setViewportSize({width:1440,height:1000});
+ alice=`alice-${Date.now()}@example.test`;await register(page,alice);await page.setViewportSize({width:1440,height:1000});return alice;
 };
+exports.route=route;
+exports.register=register;
+exports.login=login;
 exports.multiple=async(browser,context,page)=>{
  assert.equal(await page.evaluate(()=>localStorage.getItem('bolsillo-v1')),null);
  const second=await browser.newContext({serviceWorkers:'block',reducedMotion:'reduce'});await route(second);const other=await second.newPage();await other.goto(base);await login(other,alice);await other.getByRole('button',{name:'Presupuesto',exact:true}).click();assert.match(await other.locator('.plan-summary').innerText(),/2000,00/);
