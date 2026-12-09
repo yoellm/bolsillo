@@ -6,6 +6,18 @@ import {blankShared,sharedSummary,validateShared} from '../shared-finance.js';
 import {pendingPayments,paymentRemaining} from '../payments.js';
 import {savingAdvice} from '../saving-advice.js';
 const bill=(kind='variable',amount=null)=>({id:'bill',name:'Luz',kind,amount,day:5,start:'2026-12',end:'',periodAmounts:{}});
+test('fijos y cuotas automáticos permiten cambiar u omitir solo un periodo',()=>{
+ const d=blank();d.plans['2026-12']={income:100000,saving:10000,budgets:{}};
+ d.fixed=[{id:'rent',name:'Alquiler',amount:30000,day:1,start:'2026-12',end:'',periodAmounts:{'2027-01':0}}];
+ d.loans=[{id:'loan',name:'Cuota',amount:10000,balance:100000,rate:0,day:5,start:'2026-12',end:'',periodAmounts:{'2027-01':5000}}];
+ assert.equal(summary(d,'2026-12').periodSpending,40000);
+ assert.equal(summary(d,'2027-01').available,85000);
+ assert.equal(summary(d,'2027-01').periodSpending,5000);
+ assert.equal(summary(d,'2027-02').periodSpending,40000);
+ d.transactions.push({id:'paid',name:'Cuota',type:'loan',amount:10000,date:'2026-12-01',link:'loan',principal:10000,category:''});
+ assert.equal(summary(d,'2026-12').periodSpending,40000);
+ validate(d);d.fixed[0].periodAmounts['2027-01']=-1;assert.throws(()=>validate(d));
+});
 test('nómina 26: noviembre y diciembre pertenecen al mismo periodo',()=>{assert.equal(periodKey('2026-11-26'),'2026-12');assert.equal(periodKey('2026-12-25'),'2026-12');assert.equal(periodKey('2026-12-26'),'2027-01');assert.deepEqual(periodRange('2026-12'),{start:'2026-11-26',end:'2026-12-26'});assert.equal(inPeriod('2026-11-28','2026-12'),true);assert.equal(inPeriod('2026-12-10','2026-12'),true);assert.equal(inPeriod('2026-12-26','2026-12'),false);});
 test('permite cobro el 28 o mes natural y ajusta fechas inexistentes',()=>{assert.equal(periodKey('2026-12-27',28),'2026-12');assert.deepEqual(periodRange('2026-12',1),{start:'2026-12-01',end:'2027-01-01'});assert.equal(dueDate('2026-03',31,26),'2026-02-28');});
 test('ingresos y gastos privados siguen la misma nómina sin importar el mes natural',()=>{const d=blank();d.transactions=[{id:'salary',type:'income',amount:150000,date:'2026-11-27',name:'Nómina',category:'',link:'',principal:0},{id:'a',type:'variable',amount:1000,date:'2026-11-28',name:'Compra',category:'Otros',link:'',principal:0},{id:'b',type:'variable',amount:2000,date:'2026-12-10',name:'Compra',category:'Otros',link:'',principal:0}];assert.equal(summary(d,'2026-12').available,147000);assert.equal(summary(d,'2027-01').spent,0);validate(d);});

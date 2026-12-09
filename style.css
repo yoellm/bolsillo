@@ -64,3 +64,11 @@
 button.movement-line{width:100%;text-align:left;color:inherit;cursor:pointer;font:inherit}.edit-hint{font-size:.75rem;color:var(--ink,#173e35);text-decoration:underline;text-underline-offset:3px;flex-shrink:0}button.movement-line:focus-visible{outline:2px solid #244e40;outline-offset:3px}
 
 .pending-explanation{font-size:.82rem;line-height:1.55;margin:-6px 0 20px;color:#405b51}.pending-explanation p{margin:8px 0}.pending-explanation summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px}.pending-explanation ul{padding-left:20px}.pending-strip>span{min-width:0}.pending-strip>strong{flex-shrink:0}@media(max-width:420px){.pending-strip{align-items:flex-start;gap:8px}.pending-strip>span{align-items:flex-start}}
+
+.cash-flow .spending-total{font-size:1.55rem;font-variant-numeric:tabular-nums}.cash-flow .spending-note{line-height:1.55;margin-bottom:8px;max-width:38ch}
+
+.cash-flow .spending-note{display:block;grid-column:1/-1;max-width:42ch;margin:0;font-size:12px}.cash-flow>div:has(>.flow-icon+span):nth-child(3){grid-column:1/-1}
+
+.contribution-plan-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #dce5da}.contribution-plan-row small{display:block;color:#526b60;font-size:.8rem;margin-top:5px}.contribution-plan-row button{white-space:normal;text-align:right}.recurring-contributions{margin:12px 0 18px}
+
+.cash-flow .spending-breakdown{display:block;font-size:11px;line-height:1.6;color:#d0e0d5;margin-top:8px}.spending-breakdown b{font-weight:600;color:#edf5ee}

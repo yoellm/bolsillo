@@ -20,3 +20,8 @@ El periodo por defecto comienza el día 26 y termina el 25 siguiente. La clave m
 La tarjeta se gestiona solo mediante el recibo mensual, no compra por compra, según elección del usuario. Hay recibos fijos, recibos variables con importe pendiente o estimación y préstamos de la cuenta común. Un recibo desconocido se conserva como desconocido, no como cero; el pago real sustituye a su reserva. El capital de préstamos comunes solo disminuye al registrar la parte de capital pagada.
 
 La sugerencia de ahorro es orientativa y basada en dinero recibido (personal) o saldo registrado (común), pagos conocidos, gasto diario estimado y colchón configurable. Se bloquea con recibos desconocidos, datos insuficientes o posible necesidad de fondos de la cuenta común. No realiza transferencias ni garantiza dinero disponible futuro.
+
+
+## Recurrentes automáticos
+
+Los gastos fijos y las cuotas se descuentan automáticamente en cada periodo, sin marcarlos como pagados. Cada uno permite variar el importe solo ese periodo, omitirlo con cero y recuperar el habitual. El resumen muestra gasto registrado y previsión recurrente diferenciados, con un total sin duplicados. Las aportaciones comunes también son recurrentes por persona: un ajuste mensual no altera otros periodos; cambiar el habitual crea una versión desde ese periodo. El disponible común es previsto, arrastra el sobrante del plan y avisa si faltan importes anteriores. La app no ejecuta movimientos bancarios.

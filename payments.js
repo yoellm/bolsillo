@@ -1,4 +1,4 @@
-import {inPeriod,periodRange} from './period.js?v=6';
+import {inPeriod,periodRange} from './period.js?v=7';
 export const paymentKinds={fixed:'Recibo fijo',variable:'Recibo variable',card:'Tarjeta de crédito',loan:'Préstamo'};
 export function validatePayments(items=[],transactions=[]){
  const money=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e12,month=s=>/^\d{4}-(0[1-9]|1[0-2])$/.test(s);

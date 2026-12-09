@@ -1,7 +1,7 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {getAuth,setPersistence,browserSessionPersistence,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,reload,getIdToken} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {initializeFirestore,memoryLocalCache,doc,collection,query,where,onSnapshot,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
-import {firebaseConfig} from './firebase-config.js?v=6';
+import {firebaseConfig} from './firebase-config.js?v=7';
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 auth.languageCode='es';

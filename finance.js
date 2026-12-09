@@ -10,8 +10,9 @@ export function summary(data, month, contributions=[]) {
   const day=cycleDay(data),plan=planAt(data,month),tx=[...data.transactions,...contributions].filter(t=>inPeriod(t.date,month,day));
   const actualIncome=tx.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
   const income=Math.max(plan.income,actualIncome);
-  const fixedItems=data.fixed.filter(f=>active(f,month));
-  const loanItems=data.loans.filter(l=>active(l,month) && (remaining(l,data.transactions.filter(t=>t.date<periodRange(month,day).start))>0 || tx.some(t=>t.type==='loan'&&t.link===l.id)));
+  const forPeriod=i=>({...i,amount:Object.hasOwn(i.periodAmounts||{},month)?i.periodAmounts[month]:i.amount});
+  const fixedItems=data.fixed.filter(f=>active(f,month)).map(forPeriod);
+  const loanItems=data.loans.filter(l=>active(l,month) && (remaining(l,data.transactions.filter(t=>t.date<periodRange(month,day).start))>0 || tx.some(t=>t.type==='loan'&&t.link===l.id))).map(forPeriod);
   const charge=(type,items)=>items.reduce((s,item)=>s+Math.max(item.amount,tx.filter(t=>t.type===type&&t.link===item.id).reduce((a,t)=>a+t.amount,0)),0)+tx.filter(t=>t.type===type&&!items.some(i=>i.id===t.link)).reduce((s,t)=>s+t.amount,0);
   const fixed=charge('fixed',fixedItems), loans=charge('loan',loanItems);
   const categories=[...new Set([...Object.keys(plan.budgets),...tx.filter(t=>t.type==='variable').map(t=>t.category)])];
@@ -23,7 +24,8 @@ export function summary(data, month, contributions=[]) {
   const spent=tx.filter(t=>['variable','fixed','loan','shared','bill'].includes(t.type)).reduce((s,t)=>s+t.amount,0);
   const margin=income-fixed-loans-variable-saving-shared-bills;
   const available=income-fixed-loans-saving-shared-bills-variableRows.reduce((s,r)=>s+r.spent,0);
-  return {plan,tx,income,actualIncome,fixed,loans,variable,variableRows,saving,saved,spent,margin,available,fixedItems,loanItems,shared,pending,bills};
+  const periodSpending=fixed+loans+bills+variableRows.reduce((sum,r)=>sum+r.spent,0);
+  return {plan,tx,income,actualIncome,fixed,loans,variable,variableRows,saving,saved,spent,periodSpending,margin,available,fixedItems,loanItems,shared,pending,bills};
 }
 export function previousMonth(month) { const [y,m]=month.split('-').map(Number); return `${m===1?y-1:y}-${String(m===1?12:m-1).padStart(2,'0')}`; }
 export function validate(data) {
@@ -49,6 +51,7 @@ export function validate(data) {
         if(key==='goals') {if(!money(i.target)||i.target===0||!money(i.initial))fail();}
         else if(!money(i.amount)||i.amount===0||!month(i.start)||(i.end&&(!month(i.end)||i.end<i.start))||!Number.isInteger(i.day)||i.day<1||i.day>31)fail();
         if(key==='loans'&&(!money(i.balance)||!Number.isFinite(i.rate)||i.rate<0||i.rate>100))fail();
+        if(['fixed','loans'].includes(key)&&i.periodAmounts!==undefined&&(!i.periodAmounts||typeof i.periodAmounts!=='object'||Array.isArray(i.periodAmounts)||Object.entries(i.periodAmounts).some(([m,v])=>!month(m)||!money(v))))fail();
       }
     }
   }
@@ -60,5 +63,5 @@ export function validate(data) {
   validatePayments(data.commitments||[],data.transactions);
   return data;
 }
-import {cycleDay,inPeriod,periodRange} from './period.js?v=6';
-import {validatePayments,pendingPayments} from './payments.js?v=6';
+import {cycleDay,inPeriod,periodRange} from './period.js?v=7';
+import {validatePayments,pendingPayments} from './payments.js?v=7';
