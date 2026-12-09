@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -46,6 +47,23 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+          name: bolsillo-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Esperar a que el artefacto esté disponible
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: bolsillo-pages-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          for attempt in $(seq 1 10); do
+            names=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" --jq '.artifacts[].name')
+            if printf '%s\n' "$names" | grep -Fxq "$ARTIFACT_NAME"; then
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "El artefacto de Pages todavía no está disponible."
+          exit 1
       - name: Publicar
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: bolsillo-pages-${{ github.run_id }}-${{ github.run_attempt }}
