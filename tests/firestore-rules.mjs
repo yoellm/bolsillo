@@ -18,6 +18,7 @@ try{
  await assertFails(getDocs(collection(a,'users')));await assertFails(getDocs(collection(a,'users/alice/private')));await assertFails(deleteDoc(ref(a)));
  await assertFails(setDoc(doc(a,'users/alice'),{anything:true}));await assertFails(getDoc(doc(a,'users/bob/private/finances')));
  assert.equal((await getDoc(ref(a))).data().revision,2);
+ await assertSucceeds(setDoc(ref(a),{...record(3),schema:2}));await assertFails(setDoc(ref(a),record(4)));await assertSucceeds(setDoc(ref(a),{...record(4),schema:2}));
  console.log('PASS reglas: propietario verificado, aislamiento de cuentas, anónimo/no verificado denegados, revisiones, tamaño, campos y rutas privadas.');
 }finally{await env.cleanup();}
 await import('./firestore-shared-rules.mjs');

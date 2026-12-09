@@ -13,7 +13,7 @@ service cloud.firestore {
       let data = request.resource.data;
       return data.keys().hasOnly(['schema', 'payload', 'revision', 'updatedAt'])
         && data.keys().hasAll(['schema', 'payload', 'revision', 'updatedAt'])
-        && data.schema == 1
+        && data.schema in [1,2]
         && data.payload is string && data.payload.size() <= 700000
         && data.revision is int && data.revision >= 1
         && data.updatedAt == request.time;
@@ -22,6 +22,7 @@ service cloud.firestore {
       allow get: if owner(uid);
       allow create: if owner(uid) && validRecord() && request.resource.data.revision == 1;
       allow update: if owner(uid) && validRecord()
+        && request.resource.data.schema >= resource.data.schema
         && request.resource.data.revision == resource.data.revision + 1;
       // Listados, borrado del documento y el resto de rutas quedan denegados.
     }
@@ -81,6 +82,7 @@ service cloud.firestore {
         allow get: if member(householdId);
         allow create: if memberAfter(householdId) && validRecord() && request.resource.data.revision == 1;
         allow update: if member(householdId) && memberAfter(householdId) && validRecord()
+          && request.resource.data.schema >= resource.data.schema
           && request.resource.data.revision == resource.data.revision + 1;
       }
     }

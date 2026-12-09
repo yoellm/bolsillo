@@ -42,7 +42,7 @@ jobs:
       - name: Preparar archivos públicos
         run: |
           mkdir _site
-          cp index.html style.css app.js finance.js shared-finance.js shared-ui.js account-store.js auth-ui.js firebase-config.js firebase-client.js sw.js manifest.webmanifest icon.svg icon-192.png icon-512.png _site/
+          cp index.html style.css app.js finance.js period.js payments.js payment-ui.js saving-advice.js visuals.js simple-personal.js simple-shared.js shared-finance.js shared-ui.js account-store.js auth-ui.js firebase-config.js firebase-client.js sw.js manifest.webmanifest icon.svg icon-192.png icon-512.png _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

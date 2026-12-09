@@ -17,7 +17,7 @@ export function createAccountStore(adapter,notify,{empty=blank,validateData=vali
       if(snapshot.fromCache){state.online=false;publish();return;}
       try{
         const record=snapshot.record;
-        if(snapshot.exists&&(!record||record.schema!==1||!Number.isSafeInteger(record.revision)||record.revision<1||typeof record.payload!=='string'))throw Error('Los datos de tu cuenta no tienen un formato válido. Restaura una copia o contacta con soporte.');
+        if(snapshot.exists&&(!record||![1,2].includes(record.schema)||!Number.isSafeInteger(record.revision)||record.revision<1||typeof record.payload!=='string'))throw Error('No se puede leer esta versión de los datos. Actualiza la página antes de volver a intentarlo.');
         const next=snapshot.exists?validateData(JSON.parse(record.payload)):empty();
         clearTimeout(loadTimer);
         state.data=next;state.revision=snapshot.exists?record.revision:0;state.ready=true;state.online=true;state.error=null;publish();

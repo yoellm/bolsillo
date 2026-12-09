@@ -1,3 +1,12 @@
+async function go(p,name){
+ const advanced=['Presupuesto','Préstamos','Ahorro','Ajustes','Pagos y tarjeta','Mi nómina'];
+ if(advanced.includes(name)&&!await p.getByRole('button',{name,exact:true}).isVisible())await p.getByRole('button',{name:'Más',exact:true}).click();
+ const visible=p.getByRole('button',{name,exact:true});if(await visible.count()){await visible.first().click();return;}
+ const target=p.getByRole('button',{name,exact:true,includeHidden:true}).first();
+ if(!await target.isVisible()){const details=p.locator('details').filter({has:target}).last();if(await details.count())await details.locator(':scope > summary').click();}
+ await p.getByRole('button',{name,exact:true}).click();
+}
+exports.go=go;
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const base='http://localhost:4174',authBase='http://127.0.0.1:9099',project='demo-bolsillo';
 const password='BolsilloTest42';let alice;
@@ -19,11 +28,11 @@ exports.register=register;
 exports.login=login;
 exports.multiple=async(browser,context,page)=>{
  assert.equal(await page.evaluate(()=>localStorage.getItem('bolsillo-v1')),null);
- const second=await browser.newContext({serviceWorkers:'block',reducedMotion:'reduce'});await route(second);const other=await second.newPage();await other.goto(base);await login(other,alice);await other.getByRole('button',{name:'Presupuesto',exact:true}).click();assert.match(await other.locator('.plan-summary').innerText(),/2000,00/);
- await other.getByRole('button',{name:'Editar presupuesto',exact:true}).click();await other.locator('[name="income"]').fill('2100');await page.getByRole('button',{name:'Presupuesto',exact:true}).click();await page.getByRole('button',{name:'Editar presupuesto',exact:true}).click();await page.locator('[name="income"]').fill('2200');await page.getByRole('button',{name:'Guardar',exact:true}).click();await page.locator('#modal').waitFor({state:'hidden'});await other.locator('.plan-summary').filter({hasText:'2200,00'}).waitFor();await other.getByRole('button',{name:'Guardar',exact:true}).click();await other.locator('#form-error').filter({hasText:'han cambiado'}).waitFor();await other.getByRole('button',{name:'Cancelar',exact:true}).click();
- await context.setOffline(true);await page.locator('#quick-add').click();await page.locator('[name="name"]').fill('No debe guardarse');await page.locator('[name="amount"]').fill('10');await page.getByRole('button',{name:'Guardar',exact:true}).click();await page.locator('#form-error').filter({hasText:'conexión'}).waitFor();await page.getByRole('button',{name:'Cancelar',exact:true}).click();await context.setOffline(false);
- await page.getByRole('button',{name:'Ajustes',exact:true}).click();await page.locator('#content').getByRole('button',{name:'Cerrar sesión',exact:true}).click();await page.getByRole('heading',{name:'Tu dinero, en tu espacio.'}).waitFor();assert.equal(await page.locator('#content').innerText(),'');assert.equal(await page.locator('#fields').innerText(),'');
+ const second=await browser.newContext({serviceWorkers:'block',reducedMotion:'reduce'});await route(second);const other=await second.newPage();await other.goto(base);await login(other,alice);await go(other,'Presupuesto');assert.match(await other.locator('.plan-summary').innerText(),/2000,00/);
+ await other.getByRole('button',{name:'Editar presupuesto',exact:true}).click();await other.locator('[name="income"]').fill('2100');await go(page,'Presupuesto');await page.getByRole('button',{name:'Editar presupuesto',exact:true}).click();await page.locator('[name="income"]').fill('2200');await page.getByRole('button',{name:'Guardar',exact:true}).click();await page.locator('#modal').waitFor({state:'hidden'});await other.locator('.plan-summary').filter({hasText:'2200,00'}).waitFor();await other.getByRole('button',{name:'Guardar',exact:true}).click();await other.locator('#form-error').filter({hasText:'han cambiado'}).waitFor();await other.getByRole('button',{name:'Cancelar',exact:true}).click();
+ await context.setOffline(true);await page.locator('#quick-add').click();await page.locator('[name="quick-concept"]').fill('No debe guardarse');await page.locator('[name="quick-amount"]').fill('10');await page.locator('#save-modal').click();await page.locator('#form-error').filter({hasText:'conexión'}).waitFor();await page.getByRole('button',{name:'Cancelar',exact:true}).click();await context.setOffline(false);
+ await go(page,'Ajustes');await page.locator('#content').getByRole('button',{name:'Cerrar sesión',exact:true}).click();await page.getByRole('heading',{name:'Tu dinero, en tu espacio.'}).waitFor();assert.equal(await page.locator('#content').innerText(),'');assert.equal(await page.locator('#fields').innerText(),'');
  await register(page,`bob-${Date.now()}@example.test`);assert.match(await page.locator('.balance').innerText(),/^0,00/);assert.equal(await page.getByText('Gasolina',{exact:true}).count(),0);
- await page.getByRole('button',{name:'Ajustes',exact:true}).click();await page.locator('#content').getByRole('button',{name:'Cerrar sesión',exact:true}).click();await page.getByRole('heading',{name:'Tu dinero, en tu espacio.'}).waitFor();await login(page,alice);await page.getByRole('button',{name:'Presupuesto',exact:true}).click();assert.match(await page.locator('.plan-summary').innerText(),/2200,00/);
+ await go(page,'Ajustes');await page.locator('#content').getByRole('button',{name:'Cerrar sesión',exact:true}).click();await page.getByRole('heading',{name:'Tu dinero, en tu espacio.'}).waitFor();await login(page,alice);await go(page,'Presupuesto');assert.match(await page.locator('.plan-summary').innerText(),/2200,00/);
  console.log('PASS Auth/Firestore: registro, correo verificado, recuperación, sincronización entre dispositivos, conflicto de edición, offline y separación Alice/Bob.');await second.close();
 };

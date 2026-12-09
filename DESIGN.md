@@ -4,10 +4,11 @@ Interfaz de uso diario en móvil, legible con luz de día. Fondo verde gris clar
 
 ## Direction contract
 - Mode: Operate. Responder cuánto queda y qué pagos están previstos.
-- Navegación lateral en escritorio y seis destinos en barra inferior móvil.
-- Primera vista: disponible variable, distribución del mes, margen, categorías y pagos.
+- Navegación con cuatro destinos: Mi mes, En común, Movimientos y Más. Las herramientas de presupuesto, préstamos, objetivos, nómina y ajustes se consultan desde Más.
+- Primera vista personal: disponible del periodo, dos acciones (gasto e ingreso), ahorro estimado y movimientos recientes. Los detalles de pagos y desglose se despliegan cuando se necesitan.
 - Interacción distintiva: la previsión se reconcilia con los pagos sin duplicar la reserva.
 - Formularios en modal accesible con etiquetas, validación y confirmación de borrado.
 - Animación solo al abrir el diálogo y ajustar barras; respetar movimiento reducido.
 - Acceso a cuenta en pantalla dedicada con correo, contraseña, registro, recuperación y verificación. El panel se oculta durante carga, al salir o ante errores de acceso. La cuenta y el estado de sincronización aparecen en la barra lateral y Ajustes.
-- En común: saldo registrado y movimientos reales, sin límites por categoría. Miembros e invitaciones visibles; formularios breves para aportación, gasto o devolución. El resumen personal distingue las aportaciones comunes de los gastos particulares.
+- En común: saldo registrado, dinero entrado/gastado, accesos de comida/luz/agua/móvil/alquiler y formulario con importe como campo principal. Fecha, tipo y herramientas se despliegan como opciones. Al entrar se abre esta cuenta si ya se pertenece a una.
+- Periodo visible en la cabecera: por defecto del 26 al 25, con día de inicio configurable. Los recibos sin importe se señalan en ámbar y bloquean sugerencias de ahorro; las estimaciones tienen explicación desplegable.

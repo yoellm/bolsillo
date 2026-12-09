@@ -35,5 +35,6 @@ try{
  await assertSucceeds(setDoc(h(a,'second'),house()));const sendAgain=writeBatch(a);sendAgain.set(invite(a,'cancel'),invitation('second'));sendAgain.update(h(a,'second'),{inviteId:'cancel',inviteEmail:'bob@example.test'});await assertSucceeds(sendAgain.commit());
  const cancel=writeBatch(a);cancel.delete(invite(a,'cancel'));cancel.update(h(a,'second'),{inviteId:'',inviteEmail:''});await assertSucceeds(cancel.commit());await assertFails(updateDoc(h(b,'second'),join()));
  assert.equal((await getDoc(ledger(a))).data().revision,2);
+ await assertSucceeds(setDoc(ledger(a),{...record(3),schema:2}));await assertFails(setDoc(ledger(a),record(4)));
  console.log('PASS reglas compartidas: dos miembros, invitación por correo verificado, aceptación/cancelación atómicas, consultas privadas, terceros denegados y datos personales separados.');
 }finally{await env.cleanup();}

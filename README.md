@@ -26,11 +26,21 @@ Abre http://localhost:4174. En PowerShell con scripts bloqueados utiliza `npm.cm
 - Registro, inicio de sesión, verificación de correo y recuperación de contraseña.
 - Datos privados por usuario, sincronización entre dispositivos y detección de conflictos al editar.
 - Cuenta compartida para dos personas: saldo inicial, invitación por correo, aportaciones de cada uno, gastos y devoluciones. Saldo acumulado sin presupuestos por categoría.
+- Interfaz cotidiana con cuatro apartados y registro rápido por iconos: comida, luz, agua, móvil y alquiler. Opciones avanzadas en Más y secciones desplegables.
+- Periodos de nómina del 26 al 25 por defecto, con día inicial configurable. La cabecera muestra las fechas reales del intervalo.
+- Recibos variables, tarjeta de crédito como recibo mensual y préstamos comunes, con importes desconocidos o estimados y pagos reales sin duplicados.
+- Sugerencia orientativa de ahorro que deja gasto habitual hasta el siguiente cobro previsto y colchón configurable.
 - Instalación móvil. Con la app abierta, lectura de lo cargado si se pierde la conexión; guardar requiere conexión.
 
 ## Cómo calcula
 
-Todos los importes internos son céntimos enteros. El resumen es una **previsión mensual**, no un saldo bancario. No hay cuentas ni conciliación bancaria.
+Todos los importes internos son céntimos enteros. El resumen personal es una **previsión por periodo de nómina**, no un saldo bancario. No hay conexión ni conciliación bancaria.
+
+### El periodo de nómina
+
+Por defecto, el ciclo va del día 26 al 25 siguiente. La clave `2026-12` abarca 26/11/2026–25/12/2026: los gastos de noviembre y diciembre se agrupan si corresponden a esa nómina. El 26/12 pertenece ya a `2027-01`. Se conserva la fecha original de cada movimiento.
+
+En Más → Mi nómina se cambia el día habitual (1–28) y el colchón para el cálculo de ahorro. La cuenta común tiene su propia opción Fechas de nómina y colchón. Día 1 equivale al mes natural. La selección mensual nativa identifica el mes de fin del ciclo, y debajo se muestran sus fechas. Si el salario real llega un día distinto, se ajusta el día configurado; no se detecta automáticamente el cobro bancario ni se guardan límites diferentes por cada nómina histórica. Cambiar el día reagrupa el historial por el nuevo intervalo, sin alterar sus fechas.
 
 Los ingresos del resumen son el mayor entre el ingreso previsto y los ingresos registrados ese mes. Si cobras menos de lo previsto, ajusta el plan. Cada fijo o préstamo reserva el mayor entre su cuota prevista y los pagos vinculados del mes. Los pagos parciales mantienen la reserva pendiente y los excesos aumentan el coste. Las cuotas ya liquidadas dejan de reservarse el mes siguiente; los días 29–31 deben interpretarse como fin de mes cuando no existan.
 
@@ -42,11 +52,29 @@ Los planes se heredan del último mes con plan anterior o igual al seleccionado.
 
 El capital del préstamo disminuye solo por el principal de pagos registrados. La propuesta de principal estima intereses como saldo × TIN / 12: confirma el importe en tu recibo. No calcula TAE, comisiones ni calendarios bancarios. Los objetivos muestran las aportaciones acumuladas de todas las fechas. No hay cargos automáticos ni pagos anuales automáticos en esta versión.
 
+### Recibos, tarjeta y préstamos comunes
+
+En Recibos y tarjeta (personal) o Recibos, tarjeta y préstamos (común) se añaden pagos recurrentes. Un importe vacío se guarda como `null`: no se considera un pago de cero euros. Los recibos variables y la tarjeta pueden tener una estimación habitual y un importe específico para cada periodo en `periodAmounts`. Un cero explícito significa que ese periodo no hay cargo. El pago real se vincula al recibo; no se resta de nuevo la reserva que ya cubría ese pago.
+
+La tarjeta se registra solo como recibo mensual. No introduzcas además cada compra de esa tarjeta como salida de la misma cuenta: eso duplicaría el gasto. Las compras que se registran normalmente son salidas efectivas de la cuenta.
+
+Los préstamos comunes se crean como tipo Préstamo y sus cuotas salen del saldo común. El capital amortizado se puede ajustar al recibo bancario. Los préstamos personales anteriores siguen en Más → Préstamos. Si un pago tiene historial no se borra su definición: se puede dejar de prever a partir del periodo siguiente para conservar los vínculos históricos. No se modelan comisiones, revolving, pagos a plazos de tarjeta ni liquidación detallada compra por compra.
+
+### Recomendación de ahorro
+
+No usa un porcentaje fijo de los ingresos. Parte del saldo registrado común, o de los ingresos realmente registrados en el periodo personal, y descuenta los pagos conocidos. Estima el gasto variable restante mediante hasta tres periodos previos con registros; si no existen, usa la media diaria del periodo actual tras tener al menos siete días. Respeta los límites variables personales si ya los habías definido. Se resta un colchón configurable, inicialmente 100 €. Si no hay datos suficientes o hay pagos sin importe, no propone una cantidad positiva.
+
+En el caso personal, si la cuenta común puede necesitar más fondos para pagos/gasto previsto, también se detiene la sugerencia. Si solo hay gastos comunes registrados, la estimación personal sin gasto variable propio se presenta como tal y pide revisar si faltan otros gastos. El ahorro previamente reservado ya está descontado: una nueva sugerencia sería adicional. No se mueve dinero ni se añade ahorro automáticamente.
+
+Son estimaciones con información manual, no una garantía de que se pueda gastar/ahorrar ese importe: faltarán gastos si no se registran. El enfoque de separar ingresos, obligaciones, variables e imprevistos sigue la explicación de [Finanzas para Todos](https://www.finanzasparatodos.es/como-elaborar-un-presupuesto); las fórmulas, el mínimo de observación y el colchón son decisiones de esta aplicación, no una fórmula oficial de esa fuente.
+
 ## Privacidad y copias
 
 Los datos se guardan en Cloud Firestore bajo `users/{uid}/private/finances`. Las reglas exigen sesión con correo verificado y coincidencia de uid. Solo se permite leer ese documento y crear/actualizar con revisión incremental; listados y otras rutas se deniegan. **Hay que publicar firestore.rules antes de usar datos reales**: el código del navegador no sustituye las reglas del servidor.
 
 Las cuentas comunes usan `households/{householdId}` (metadatos y dos miembros como máximo) y `households/{householdId}/private/finances` (saldo inicial y movimientos). `householdInvites/{id}` contiene las invitaciones al correo verificado; aceptarlas une exactamente a esa persona y consume la invitación en una operación atómica. Las consultas filtran por pertenencia o correo. No se comparten presupuestos, ingresos, préstamos ni objetivos personales. Los miembros pueden modificar el historial común; no hay auditoría inmutable ni salida/expulsión de miembros en esta versión.
+
+La envoltura Firestore admite `schema: 1` y `schema: 2` al leer; los nuevos guardados usan `schema: 2`. Las reglas impiden volver a una envoltura anterior. Esto evita que una pestaña antigua reescriba datos nuevos perdiendo vínculos de recibos o capital amortizado. Tras esta actualización, ambos miembros deben recargar la página. El formato JSON exportado mantiene `version: 1` con campos opcionales nuevos, por lo que las copias anteriores siguen siendo importables.
 
 Firestore usa caché solo en memoria; los datos financieros de las cuentas no se guardan en localStorage ni IndexedDB. La autenticación se conserva durante la sesión de la pestaña, también al recargar; al cerrar la pestaña o la app tendrás que entrar de nuevo. Cerrar sesión vacía datos y formularios. En dispositivos compartidos, cierra sesión al terminar. Las contraseñas las gestiona Firebase Authentication.
 
@@ -84,3 +112,5 @@ Las pruebas Node cubren el motor financiero y el estado de cuentas. Para las reg
 `npm run test:browser:shared` comprueba en dos sesiones la creación e invitación a una cuenta común, cancelación y aceptación, aportaciones desiguales, pagos sin presupuestos, devoluciones, saldo arrastrado, edición/borrado, cálculo personal sin duplicados, conflictos y modo desconectado. Se ejecuta con el mismo servidor y emuladores.
 
 `node tests/browser-connection.cjs` simula un SDK bloqueado y una lectura sin respuesta; comprueba el límite de espera, el reintento, la salida de sesión y las capturas móvil/escritorio. No requiere emuladores. Para diagnosticar la incidencia de conexión también se ha comprobado el acceso a la web real con una cuenta temporal, eliminada al terminar y sin crear movimientos financieros.
+
+`node tests/browser-payroll.cjs` comprueba la navegación de cuatro destinos, registro rápido, nómina y gastos que cruzan el mes natural, cambio al día 28, tarjeta mensual, recibos pendientes/estimados/reales, cuotas y capital de préstamo común, edición de recibos personales, reserva sin doble cargo y sugerencia de ahorro. Requiere los mismos emuladores que el resto de pruebas de navegador.

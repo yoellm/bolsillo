@@ -25,7 +25,7 @@ export const adapter={
       const revision=snapshot.exists()?snapshot.data().revision:0;
       if(revision!==expected){const error=new Error('Los datos han cambiado en otro dispositivo. Cierra el formulario, revisa la última versión y vuelve a intentarlo.');error.code='conflict';throw error;}
       const nextRevision=revision+1;
-      transaction.set(ref,{schema:1,payload,revision:nextRevision,updatedAt:serverTimestamp()});
+      transaction.set(ref,{schema:2,payload,revision:nextRevision,updatedAt:serverTimestamp()});
       return nextRevision;
     });
   }
@@ -46,7 +46,7 @@ export const sharedService={
         if(verifiedUser().uid!==uid)throw Error('La sesión ha cambiado.');
         return runTransaction(db,async transaction=>{const snapshot=await transaction.get(ref),revision=snapshot.exists()?snapshot.data().revision:0;
           if(revision!==expected)throw Error('La cuenta compartida ha cambiado mientras editabas. Cierra el formulario y vuelve a abrirlo.');
-          transaction.set(ref,{schema:1,payload,revision:revision+1,updatedAt:serverTimestamp()});return revision+1;
+          transaction.set(ref,{schema:2,payload,revision:revision+1,updatedAt:serverTimestamp()});return revision+1;
         });
       }
     };
@@ -56,7 +56,7 @@ export const sharedService={
     const payload=JSON.stringify(ledger);if(new TextEncoder().encode(payload).length>700000)throw Error('La cuenta supera el tamaño admitido.');
     await runTransaction(db,async transaction=>{
       transaction.set(ref,{name,ownerUid:user.uid,memberUids:[user.uid],memberEmails:{[user.uid]:user.email.toLowerCase()},inviteId:'',inviteEmail:'',createdAt:serverTimestamp()});
-      transaction.set(doc(ref,'private','finances'),{schema:1,payload,revision:1,updatedAt:serverTimestamp()});
+      transaction.set(doc(ref,'private','finances'),{schema:2,payload,revision:1,updatedAt:serverTimestamp()});
     });return ref.id;
   },
   async invite(householdId,email){
