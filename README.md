@@ -18,7 +18,7 @@ Abre http://localhost:4174. En PowerShell con scripts bloqueados utiliza `npm.cm
 - Ingresos previstos y movimientos de ingreso.
 - Gastos fijos recurrentes con mes de inicio, fin opcional y día de pago.
 - Presupuestos mensuales por categoría para gastos variables.
-- Préstamos con cuota, TIN y capital pendiente; registro de pagos separando amortización de capital.
+- Préstamos personales y comunes con total pendiente, cuota mensual y último periodo; saldo orientativo corregible sin perder los pagos registrados.
 - Objetivos con saldo inicial, fecha opcional y aportaciones.
 - Crear, editar y eliminar movimientos; filtros mensuales y por tipo.
 - Copia JSON y restauración validada con confirmación.
@@ -50,7 +50,7 @@ El disponible variable = ingresos − fijos − cuotas − ahorro reservado − 
 
 Los planes se heredan del último mes con plan anterior o igual al seleccionado. Editar un plan crea una versión en ese mes; no altera planes anteriores. Los fijos y préstamos son registros recurrentes compartidos: editar sus importes cambia la previsión de todos los meses en los que estén activos. Para un cambio de tarifa conservando historia, termina el fijo anterior y crea otro con el nuevo mes de inicio.
 
-El capital del préstamo disminuye solo por el principal de pagos registrados. La propuesta de principal estima intereses como saldo × TIN / 12: confirma el importe en tu recibo. No calcula TAE, comisiones ni calendarios bancarios. Los objetivos muestran las aportaciones acumuladas de todas las fechas. No hay cargos automáticos ni pagos anuales automáticos en esta versión.
+El saldo de los préstamos es orientativo: las cuotas registradas reducen el saldo declarado. Los préstamos antiguos conservan su TIN para la estimación interna, sin pedirlo en el formulario. Puedes corregir el total pendiente con el de tu banco; no calcula TAE, comisiones ni calendarios bancarios. Los objetivos muestran las aportaciones acumuladas de todas las fechas. No hay cargos automáticos ni pagos anuales automáticos en esta versión.
 
 ### Recibos, tarjeta y préstamos comunes
 
@@ -116,3 +116,8 @@ Las pruebas Node cubren el motor financiero y el estado de cuentas. Para las reg
 `node tests/browser-connection.cjs` simula un SDK bloqueado y una lectura sin respuesta; comprueba el límite de espera, el reintento, la salida de sesión y las capturas móvil/escritorio. No requiere emuladores. Para diagnosticar la incidencia de conexión también se ha comprobado el acceso a la web real con una cuenta temporal, eliminada al terminar y sin crear movimientos financieros.
 
 `node tests/browser-payroll.cjs` comprueba la navegación de cuatro destinos, registro rápido, nómina y gastos que cruzan el mes natural, cambio al día 28, tarjeta mensual, recibos pendientes/estimados/reales, cuotas y capital de préstamo común, edición de recibos personales, reserva sin doble cargo y sugerencia de ahorro. Requiere los mismos emuladores que el resto de pruebas de navegador.
+
+
+Puedes editar un movimiento desde Mi mes (Editar), Movimientos o tocando la fila en En común. Los gastos fijos admiten un último periodo inclusivo: una compra en tres cuotas se registra como fijo y deja de reservarse después del tercer periodo, sin crear un préstamo. Los periodos siguen el día de nómina configurado, no necesariamente el mes natural.
+
+La franja Pagos previstos sin registrar muestra solo lo pendiente conocido de este periodo. Su desplegable explica cada concepto e importe; los recibos desconocidos se señalan aparte. En el disponible personal ese dinero ya está reservado. Registrar su pago sustituye la previsión sin descontarlo dos veces.

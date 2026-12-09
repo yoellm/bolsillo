@@ -1,8 +1,8 @@
-import {sharedSummary} from './shared-finance.js?v=5';
-import {cycleDay,periodLabel} from './period.js?v=5';
-import {localDate} from './finance.js?v=5';
-import {savingAdvice} from './saving-advice.js?v=5';
-import {glyph,categories,categoryIcon,shortDate} from './visuals.js?v=5';
+import {sharedSummary} from './shared-finance.js?v=6';
+import {cycleDay,periodLabel} from './period.js?v=6';
+import {localDate} from './finance.js?v=6';
+import {savingAdvice} from './saving-advice.js?v=6';
+import {glyph,categories,categoryIcon,shortDate} from './visuals.js?v=6';
 export function adviceView(advice,{money,button},paymentAction){return `<section class="advice-strip"><span class="advice-symbol">${glyph('goals')}</span><div><h2>${advice.status==='estimate'?`Podrías ahorrar ${money(advice.amount)}${advice.additional?' más':''}`:'Antes de recomendarte un ahorro…'}</h2><p>${advice.message}</p>${advice.status==='estimate'?`<details><summary>Cómo se calcula</summary><p>Ya se han descontado los pagos conocidos. Se dejan ${money(advice.reserve)} para gasto habitual hasta el próximo cobro previsto y ${money(advice.buffer)} de colchón. Es una estimación con lo registrado.</p></details>`:''}</div>${advice.status==='pending'?button(paymentAction,'Ver pagos','text-button'):advice.status==='need-income'?button('quick-income','Anotar cobro','text-button'):''}</section>`;}
 export function commonView({month,ui,accounts,invitations,selectedId,user,error,loaded,ledgers,paymentView}){
  const {esc,money,head,button,empty}=ui,account=accounts.find(a=>a.id===selectedId);
@@ -17,7 +17,8 @@ export function commonView({month,ui,accounts,invitations,selectedId,user,error,
  const transactions=s.tx.slice().sort((a,b)=>b.date.localeCompare(a.date));
  return heading+invites+`<div class="account-people"><span class="people-symbol">${glyph('shared')}</span><span>${account.memberUids.map(uid=>esc(alias(uid))).join(' + ')}</span>${account.memberUids.length===1&&!account.inviteId?button('shared-invite','Invitar a mi pareja','text-button'):''}</div>
  <section class="cash-surface"><div class="cash-main"><span class="cash-label">En vuestra cuenta</span><strong class="balance ${s.balance<0?'negative':''}">${money(s.balance)}</strong><p>Saldo según vuestros movimientos.</p><div class="cash-actions">${button('shared-add-expense',glyph('plus')+' Añadir gasto','light-button')}${button('shared-add-contribution',glyph('up')+' Aportar dinero','shared-outline')}</div></div><div class="cash-flow"><div><span class="flow-icon">${glyph('down')}</span><span>Ha entrado<strong>+ ${money(s.contributions+s.income)}</strong></span></div><div><span class="flow-icon">${glyph('up')}</span><span>Habéis gastado<strong>− ${money(s.expenses)}</strong></span></div><p>${periodLabel(month,cycleDay(data))}</p></div></section>
- <button class="pending-strip" data-action="shared-show-payments"><span>${glyph('plan')} <span>Por pagar${s.pending.unknown?` · ${s.pending.unknown} sin importe`:''}</span></span><strong>${money(s.pending.known)} ${glyph('chevron')}</strong></button>
+ <button class="pending-strip" data-action="shared-show-payments"><span>${glyph('plan')} <span>Pagos previstos sin registrar${s.pending.unknown?` · ${s.pending.unknown} sin importe`:''}</span></span><strong>${money(s.pending.known)} ${glyph('chevron')}</strong></button>
+ <div class="pending-explanation"><p>Es lo que falta por marcar como pagado en este periodo. Pulsa para registrar un pago o corregir su previsión.</p><details><summary>¿De dónde sale esta cantidad?</summary><ul>${s.pending.rows.filter(r=>r.pending>0||r.unknown).map(r=>`<li>${esc(r.item.name)}: <strong>${r.unknown?'importe sin confirmar':money(r.pending)}</strong></li>`).join('')}</ul>${!s.pending.known&&!s.pending.unknown?'<p>Todos los pagos previstos están registrados.</p>':''}</details></div>
  <p class="available-note">Después de los pagos conocidos quedan <strong>${money(s.available)}</strong>.${s.pending.unknown?' Faltan recibos por concretar.':''}</p>
  <section class="quick-section"><h2>Añadir un gasto de…</h2><div class="category-shortcuts">${categories.map(([name,icon])=>`<button data-action="shared-quick-expense" data-category="${esc(name)}"><span class="category-symbol category-${icon}">${glyph(icon)}</span><span>${name}</span></button>`).join('')}</div></section>
  ${adviceView(advice,ui,'shared-show-payments')}

@@ -1,11 +1,11 @@
-import {commonView} from './simple-shared.js?v=5';
-import {createPaymentUI} from './payment-ui.js?v=5';
-import {cycleDay,inPeriod,periodRange} from './period.js?v=5';
-import {glyph,categories,shortDate} from './visuals.js?v=5';
-import {createAccountStore} from './account-store.js?v=5';
-import {blankShared,validateShared,sharedSummary,personalContributions} from './shared-finance.js?v=5';
-import {localDate,euros,cents} from './finance.js?v=5';
-import {friendlyError} from './auth-ui.js?v=5';
+import {commonView} from './simple-shared.js?v=6';
+import {createPaymentUI} from './payment-ui.js?v=6';
+import {cycleDay,inPeriod,periodRange} from './period.js?v=6';
+import {glyph,categories,shortDate} from './visuals.js?v=6';
+import {createAccountStore} from './account-store.js?v=6';
+import {blankShared,validateShared,sharedSummary,personalContributions} from './shared-finance.js?v=6';
+import {localDate,euros,cents} from './finance.js?v=6';
+import {friendlyError} from './auth-ui.js?v=6';
 
 export function createSharedFeature({user,service,ui,onChange}){
   const {esc,money,head,button,row,empty,field,select,amountField,dialog,confirmAction,toast,download}=ui;
@@ -41,11 +41,11 @@ export function createSharedFeature({user,service,ui,onChange}){
     const a=selected(),store=ledgers.get(a.id),state=store.state;
     const item=state.data.transactions.find(t=>t.id===id)||{type,amount:0,date:inPeriod(localDate(),month,cycleDay(state.data))?localDate():periodRange(month,cycleDay(state.data)).start,contributorUid:user.uid,category,name:category};
     const title=item.type==='contribution'?'Aportar dinero':item.type==='income'?'Anotar un ingreso':'Añadir gasto común';
-    dialog(item.id?'Editar movimiento':title,field('shared-amount','Importe (€)',item.amount?euros(item.amount):'','number','min="0.01" max="1000000000" step="0.01" required inputmode="decimal" class="amount-input"')+'<div id="shared-move-extra"></div>'+field('shared-concept','Concepto (opcional)',item.name||'','text','maxlength="200" placeholder="Por ejemplo, compra del supermercado"')+'<details class="form-options"><summary>Fecha y más opciones</summary>'+field('shared-date','Fecha',item.date,'date',`required min="${state.data.startDate}" max="${localDate()}"`)+select('shared-type','Tipo de movimiento',[['expense','Gasto común'],['contribution','Aportación'],['income','Devolución u otro ingreso']],item.type)+(item.commitmentId?field('shared-principal','Capital amortizado (€)',euros(item.principal||0),'number','min="0" step="0.01"'):'')+'</details>'+(item.id?button('shared-delete-move','Eliminar movimiento','text-button danger',`data-id="${esc(item.id)}"`):''),f=>{
+    dialog(item.id?'Editar movimiento':title,field('shared-amount','Importe (€)',item.amount?euros(item.amount):'','number','min="0.01" max="1000000000" step="0.01" required inputmode="decimal" class="amount-input"')+'<div id="shared-move-extra"></div>'+field('shared-concept','Concepto (opcional)',item.name||'','text','maxlength="200" placeholder="Por ejemplo, compra del supermercado"')+'<details class="form-options"><summary>Fecha y más opciones</summary>'+field('shared-date','Fecha',item.date,'date',`required min="${state.data.startDate}" max="${localDate()}"`)+select('shared-type','Tipo de movimiento',[['expense','Gasto común'],['contribution','Aportación'],['income','Devolución u otro ingreso']],item.type)+'</details>'+(item.id?button('shared-delete-move','Eliminar movimiento','text-button danger',`data-id="${esc(item.id)}"`):''),f=>{
       ensureOnline();const next=structuredClone(state.data),type=f.get('shared-type'),cat=f.get('shared-category')||'';
       const entry={...item,id:item.id||crypto.randomUUID(),type,name:f.get('shared-concept').trim()||(type==='contribution'?'Aportación':type==='income'?'Devolución':cat||'Gasto común'),amount:cents(f.get('shared-amount')),date:f.get('shared-date'),category:type==='expense'?cat:'',contributorUid:type==='contribution'?f.get('shared-contributor'):'',recordedBy:item.recordedBy||user.uid};
       if(type==='contribution'&&!a.memberUids.includes(entry.contributorUid))throw Error('Selecciona una de las personas de esta cuenta.');
-      if(item.commitmentId){if(type!=='expense')throw Error('Un pago de recibo no puede cambiar a ingreso.');entry.principal=cents(f.get('shared-principal')||0);}
+      if(item.commitmentId){if(type!=='expense')throw Error('Un pago de recibo no puede cambiar a ingreso.');const loan=next.commitments?.find(i=>i.id===item.commitmentId);const balance=(loan?.balance||0)-next.transactions.filter(t=>t.id!==item.id&&t.commitmentId===item.commitmentId).reduce((sum,t)=>sum+(t.principal||0),0);entry.principal=entry.amount===item.amount?(item.principal||0):loan?.kind==='loan'?Math.max(0,Math.min(balance,entry.amount-Math.round(balance*(loan.rate||0)/1200))):0;}
       const index=next.transactions.findIndex(t=>t.id===entry.id);index<0?next.transactions.push(entry):next.transactions[index]=entry;return store.save(next,state.revision);
     });
     function extras(){const type=document.querySelector('[name="shared-type"]').value;document.querySelector('#shared-move-extra').innerHTML=type==='contribution'?select('shared-contributor','¿Quién aporta?',a.memberUids.map(uid=>[uid,uid===user.uid?'Yo':a.memberEmails[uid].split('@')[0]]),item.contributorUid||user.uid):type==='expense'?'<label>Categoría</label><div class="form-categories">'+categories.map(([name,icon])=>`<button type="button" data-action="shared-category" data-category="${esc(name)}" aria-pressed="${(item.category||category)===name}">${glyph(icon)}<span>${name}</span></button>`).join('')+'</div><input type="hidden" name="shared-category" value="'+esc(item.category||category)+'">':'';}

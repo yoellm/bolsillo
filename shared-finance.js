@@ -1,6 +1,6 @@
-import {localDate,monthOf} from './finance.js?v=5';
-import {cycleDay,inPeriod,periodRange} from './period.js?v=5';
-import {validatePayments,pendingPayments} from './payments.js?v=5';
+import {localDate,monthOf} from './finance.js?v=6';
+import {cycleDay,inPeriod,periodRange} from './period.js?v=6';
+import {validatePayments,pendingPayments} from './payments.js?v=6';
 export const blankShared=()=>({version:1,cycleDay:26,safetyBuffer:10000,commitments:[],openingBalance:0,startDate:localDate(),transactions:[]});
 export function validateShared(data){
   const fail=()=>{throw Error('Los datos de la cuenta compartida no son válidos.');};
