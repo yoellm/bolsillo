@@ -1,4 +1,4 @@
-import {daysBetween,periodRange,inPeriod,shiftMonth} from './period.js?v=11';
+import {daysBetween,periodRange,inPeriod,shiftMonth} from './period.js?v=12';
 export function savingAdvice({funds,unknown=0,transactions=[],month,day=26,today,buffer=10000,expenseType=t=>t.type==='variable',extraBlocked=false,extraReason='',variableFloor=0,allowNoVariableHistory=false}){
  const {start,end}=periodRange(month,day);
  if(today<start||today>=end)return {amount:0,status:'other-period',message:'Elige el periodo actual para calcular cuánto podrías ahorrar hasta la próxima nómina.'};

@@ -84,7 +84,7 @@ Cada guardado es una transacción con revisión esperada; si otro dispositivo ca
 
 La conexión usa long polling de Firestore para soportar redes que retienen respuestas en streaming. Cada fase inicial (sesión o primera lectura) tiene un límite de espera de 12 segundos: si no responde, se muestra un error con Reintentar y Salir y volver a entrar, sin dar por vacíos los datos ni guardarlos encima. Reintentar renueva el token de sesión, cancela suscripciones anteriores y descarta intentos obsoletos. La respuesta tardía de una lectura válida puede recuperar la vista automáticamente.
 
-Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 11.
+Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 12.
 
 ## Publicar en otro repositorio de GitHub
 
@@ -160,3 +160,6 @@ En En común → Añadir extra temporal se configuran nombre, importe total por 
 La recomendación de ahorro personal puede esperar si falta historial de gasto variable de la cuenta común, aunque sus recurrentes ya estén descontados. El aviso distingue este caso de los recibos sin importe y dirige a la cuenta correspondiente. No se pide marcar automáticamente los recurrentes como pagados.
 
 Cuando el service worker recibe una versión nueva, la app muestra Actualizar. La recarga es explícita y exige guardar o cerrar el formulario abierto. Se comprueban actualizaciones al abrir la app y al volver a ella, evitando reutilizar una copia HTTP antigua del worker.
+
+
+Mi mes muestra Tus transferencias a cuentas comunes con todas las salidas del periodo, además de los cinco últimos movimientos. Se distinguen aportación habitual, extras temporales, extras para préstamos y transferencias registradas. Cada fila lleva a su cuenta común. Es un desglose de lo ya descontado, sin generar otro gasto; Prevista indica un plan de la app, no una transferencia bancaria ejecutada.

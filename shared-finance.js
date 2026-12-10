@@ -1,6 +1,6 @@
-import {localDate,monthOf} from './finance.js?v=11';
-import {cycleDay,inPeriod,periodRange,periodKey,shiftMonth,dueDate} from './period.js?v=11';
-import {validatePayments,pendingPayments,fundingPlan} from './payments.js?v=11';
+import {localDate,monthOf} from './finance.js?v=12';
+import {cycleDay,inPeriod,periodRange,periodKey,shiftMonth,dueDate} from './period.js?v=12';
+import {validatePayments,pendingPayments,fundingPlan} from './payments.js?v=12';
 export const blankShared=()=>({version:1,cycleDay:26,safetyBuffer:10000,commitments:[],contributionPlans:[],openingBalance:0,startDate:localDate(),transactions:[]});
 export function contributionPlan(data,uid,month){return (data.contributionPlans||[]).filter(p=>p.uid===uid&&p.start<=month).sort((a,b)=>a.start.localeCompare(b.start)).at(-1);}
 export function scheduledContributions(data,month){
@@ -73,5 +73,5 @@ export function sharedSummary(data,month){
   return {started,startBalance,contributions,income,expenses,periodSpending:expenses+pending.known,balance,tx,pending,unresolvedBefore,available:balance-pending.known};
 }
 export function personalContributions(ledgers,uid,month){
-  return ledgers.flatMap(({id,name,data})=>[...data.transactions,...(month?[-1,0,1].flatMap(offset=>scheduledContributions(data,shiftMonth(month,offset))):[])].filter(t=>t.type==='contribution'&&t.contributorUid===uid).map(t=>({id:`shared:${id}:${t.id}`,type:'shared',amount:t.amount,date:t.date,name:`${t.fundingLoanId||t.extraContributionId?t.name:t.automatic?'Aportación recurrente':'Aportación'} · ${name}`,category:'Cuenta compartida',link:id,principal:0})));
+  return ledgers.flatMap(({id,name,data})=>[...data.transactions,...(month?[-1,0,1].flatMap(offset=>scheduledContributions(data,shiftMonth(month,offset))):[])].filter(t=>t.type==='contribution'&&t.contributorUid===uid).map(t=>({id:`shared:${id}:${t.id}`,type:'shared',amount:t.amount,date:t.date,name:`${t.fundingLoanId||t.extraContributionId?t.name:t.automatic?'Aportación recurrente':t.name||'Aportación'} · ${name}`,category:'Cuenta compartida',link:id,principal:0,automatic:Boolean(t.automatic),contributionKind:t.fundingLoanId?'loan-extra':t.extraContributionId?'temporary-extra':t.automatic?'regular':'recorded'})));
 }
