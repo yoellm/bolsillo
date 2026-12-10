@@ -13,12 +13,12 @@ export function summary(data, month, contributions=[]) {
   const forPeriod=i=>({...i,amount:Object.hasOwn(i.periodAmounts||{},month)?i.periodAmounts[month]:i.amount});
   const fixedItems=data.fixed.filter(f=>active(f,month)).map(forPeriod);
   const loanItems=data.loans.filter(l=>active(l,month) && (remaining(l,data.transactions.filter(t=>t.date<periodRange(month,day).start))>0 || tx.some(t=>t.type==='loan'&&t.link===l.id))).map(forPeriod);
-  const charge=(type,items)=>items.reduce((s,item)=>s+Math.max(item.amount,tx.filter(t=>t.type===type&&t.link===item.id).reduce((a,t)=>a+t.amount,0)),0)+tx.filter(t=>t.type===type&&!items.some(i=>i.id===t.link)).reduce((s,t)=>s+t.amount,0);
+  const charge=(type,items)=>items.reduce((s,item)=>{const linked=tx.filter(t=>t.type===type&&t.link===item.id),paid=linked.reduce((a,t)=>a+t.amount,0);return s+(linked.some(t=>t.reconcile)?paid:Math.max(item.amount,paid));},0)+tx.filter(t=>t.type===type&&!items.some(i=>i.id===t.link)).reduce((s,t)=>s+t.amount,0);
   const fixed=charge('fixed',fixedItems), loans=charge('loan',loanItems);
   const categories=[...new Set([...Object.keys(plan.budgets),...tx.filter(t=>t.type==='variable').map(t=>t.category)])];
   const variableRows=categories.map(category=>({category,budget:plan.budgets[category]||0,spent:tx.filter(t=>t.type==='variable'&&t.category===category).reduce((s,t)=>s+t.amount,0)}));
   const variable=variableRows.reduce((s,r)=>s+Math.max(r.budget,r.spent),0);
-  const saved=tx.filter(t=>t.type==='saving').reduce((s,t)=>s+t.amount,0), saving=Math.max(plan.saving,saved);
+  const saved=tx.filter(t=>t.type==='saving').reduce((s,t)=>s+t.amount,0), saving=Math.max(plan.saving,savingAccountPlan(data,month),saved);
   const shared=tx.filter(t=>t.type==='shared').reduce((s,t)=>s+t.amount,0);
   const pending=pendingPayments(data.commitments||[],data.transactions,month,day),paidBills=tx.filter(t=>t.type==='bill').reduce((s,t)=>s+t.amount,0),bills=paidBills+pending.known;
   const spent=tx.filter(t=>['variable','fixed','loan','shared','bill'].includes(t.type)).reduce((s,t)=>s+t.amount,0);
@@ -33,6 +33,7 @@ export function validate(data) {
   if(!data||data.version!==1||!data.plans||Array.isArray(data.plans)||typeof data.plans!=='object')fail();
   if(data.cycleDay!==undefined&&(!Number.isInteger(data.cycleDay)||data.cycleDay<1||data.cycleDay>28))fail();
   if(data.safetyBuffer!==undefined&&(!Number.isSafeInteger(data.safetyBuffer)||data.safetyBuffer<0||data.safetyBuffer>1e12))fail();
+  validateSavingsAccount(data.savingsAccount);
   validatePayments(data.commitments||[]);
   const money=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e12;
   const str=s=>typeof s==='string'&&s.length>0&&s.length<=500;
@@ -57,11 +58,13 @@ export function validate(data) {
   }
   for(const t of data.transactions) {
     const table={fixed:'fixed',loan:'loans',saving:'goals',bill:'commitments'}[t.type];
-    if(table&&!data[table].some(i=>i.id===t.link))fail();
+    if(table&&!(t.type==='saving'&&!t.link)&&!data[table].some(i=>i.id===t.link))fail();
+    if(t.reconcile!==undefined&&(typeof t.reconcile!=='boolean'||t.reconcile&&!['fixed','bill'].includes(t.type)))fail();
     if(t.type==='variable'&&!str(t.category))fail();
   }
   validatePayments(data.commitments||[],data.transactions);
   return data;
 }
-import {cycleDay,inPeriod,periodRange} from './period.js?v=9';
-import {validatePayments,pendingPayments} from './payments.js?v=9';
+import {cycleDay,inPeriod,periodRange} from './period.js?v=10';
+import {validatePayments,pendingPayments} from './payments.js?v=10';
+import {savingAccountPlan,validateSavingsAccount} from './saving-account.js?v=10';

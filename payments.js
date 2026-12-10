@@ -1,4 +1,4 @@
-import {inPeriod,periodRange} from './period.js?v=9';
+import {inPeriod,periodRange} from './period.js?v=10';
 export const paymentKinds={fixed:'Recibo fijo',variable:'Recibo variable',card:'Tarjeta de crédito',loan:'Préstamo'};
 export const fundingPlan=(item,month)=>(item.fundingPlans||[]).filter(p=>p.start<=month).sort((a,b)=>a.start.localeCompare(b.start)).at(-1);
 export function validatePayments(items=[],transactions=[]){
@@ -19,8 +19,8 @@ export function paymentRemaining(item,transactions,before='9999-12-31'){return M
 export function pendingPayments(items,transactions,month,day=26){
  const {start}=periodRange(month,day),tx=transactions.filter(t=>inPeriod(t.date,month,day));
  const rows=(items||[]).filter(i=>i.start<=month&&(!i.end||i.end>=month)&&(i.kind!=='loan'||paymentRemaining(i,transactions,start)>0||tx.some(t=>paymentLink(t)===i.id))).map(item=>{
-  const paid=tx.filter(t=>paymentLink(t)===item.id).reduce((sum,t)=>sum+t.amount,0);
-  const expected=Object.hasOwn(item.periodAmounts,month)?item.periodAmounts[month]:item.amount;
+  const linked=tx.filter(t=>paymentLink(t)===item.id),paid=linked.reduce((sum,t)=>sum+t.amount,0);
+  const expected=linked.some(t=>t.reconcile)?paid:Object.hasOwn(item.periodAmounts,month)?item.periodAmounts[month]:item.amount;
   const unknown=expected===null&&paid===0;
   const pending=['variable','card'].includes(item.kind)&&paid>0?0:Math.max(0,(expected||0)-paid);
   return {item,expected,paid,pending,unknown};

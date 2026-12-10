@@ -84,7 +84,7 @@ Cada guardado es una transacción con revisión esperada; si otro dispositivo ca
 
 La conexión usa long polling de Firestore para soportar redes que retienen respuestas en streaming. Cada fase inicial (sesión o primera lectura) tiene un límite de espera de 12 segundos: si no responde, se muestra un error con Reintentar y Salir y volver a entrar, sin dar por vacíos los datos ni guardarlos encima. Reintentar renueva el token de sesión, cancela suscripciones anteriores y descarta intentos obsoletos. La respuesta tardía de una lectura válida puede recuperar la vista automáticamente.
 
-Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 9.
+Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 10.
 
 ## Publicar en otro repositorio de GitHub
 
@@ -134,3 +134,24 @@ En Más → Presupuesto → Gastos fijos, Solo este periodo permite ajustar una 
 En En común, abre Recibos, tarjeta y préstamos y añade o edita un préstamo. En Cómo cubrís esta cuota, elige Aportaciones extra al 50 %. Requiere que ambas personas sean miembros de la cuenta. Cada cuota genera dos aportaciones extra vinculadas al préstamo, además de las habituales; cada persona ve solo su salida personal. El cargo de la cuota sigue en la cuenta común una sola vez. El formulario muestra lo que aporta cada persona. Si la cuota tiene un céntimo impar, lo cubre la primera persona de la lista.
 
 Cambiar u omitir una cuota solo ese periodo ajusta también las dos aportaciones extra. Terminan al finalizar el préstamo o cuando ya no queda cuota activa. Activar o desactivar el reparto se aplica desde el periodo elegido y conserva el historial anterior. Las transferencias registradas cubren primero la aportación habitual y después los extras, para reconciliar también una transferencia que incluya ambos importes sin duplicarla. Las aportaciones son previsiones de la app; no se ejecutan transferencias reales.
+
+
+### Cuenta de ahorro personal
+
+Más → Ahorro permite a cada persona configurar su cuenta privada: nombre, saldo actual con fecha y aportación prevista por nómina. El saldo actual es un punto de partida; las aportaciones a ahorro registradas después se suman, incluidas las vinculadas a objetivos. Se recuerdan los movimientos del mismo día que ya estaban incluidos en el saldo introducido, evitando sumarlos dos veces al actualizarlo. Los saldos iniciales de objetivos no se suman a la cuenta: son distribuciones por finalidad.
+
+La estimación muestra el cierre del periodo actual y los cierres 3, 6 y 12 periodos posteriores. Usa la aportación configurada, descontando lo que ya se ha registrado para ese periodo; no incluye intereses ni garantiza que los ingresos permitan mantener el ritmo. Los periodos antiguos sin transferencias registradas no se convierten en saldo real. La reserva personal de ahorro es el mayor entre el presupuesto, el plan activo de la cuenta y el ahorro registrado: no se descuentan tres veces. Registrar una aportación directa no exige crear un objetivo.
+
+### Compras que corresponden a un recurrente
+
+Al añadir un gasto, selecciona el recurrente al que corresponde (personal o común). Se guarda el movimiento vinculado con reconcile y el total real del periodo sustituye a su previsión. Permite, por ejemplo, pagar menos por comida del perro en oferta. Las compras de tarjeta siguen registrándose solo como recibo mensual; los préstamos se gestionan por su cuota. Editar o borrar el último gasto vinculado recalcula el periodo; sin un movimiento que sustituya la previsión vuelve a aplicarse el habitual.
+
+### Previsión, simulación y comprobación
+
+En Mi mes, Qué cambia en mi próxima nómina muestra pagos que terminan y cambios conocidos, incluyendo las cuentas comunes accesibles, sin suponer futuros ingresos no registrados. En En común, Próximo periodo ofrece la previsión de esa cuenta. Simular mi aportación calcula el efecto personal y común sobre una copia: solo Aplicar solo este periodo guarda el cambio, con control de conflictos habitual. Los extras se mantienen aparte y las transferencias ya registradas se conservan.
+
+Comprobar saldo con el banco compara el saldo introducido con el plan hasta esa fecha, incluyendo solo los cargos y aportaciones previstos que ya vencen. Se guarda la última comprobación; no se sustituye el saldo inicial ni se generan ajustes ficticios. Los recibos sin importe hacen que la comparación sea incompleta.
+
+### Aportaciones extra temporales independientes
+
+En En común → Añadir extra temporal se configuran nombre, importe total por periodo, una persona o ambas al 50 %, primer periodo y último incluido. No requieren un préstamo. Se añaden a la aportación habitual, permiten ajustar u omitir solo un periodo y terminan automáticamente tras el último. Se ven en Aportaciones y personas y en los movimientos automáticos de cada periodo.

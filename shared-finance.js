@@ -1,6 +1,6 @@
-import {localDate,monthOf} from './finance.js?v=9';
-import {cycleDay,inPeriod,periodRange,periodKey,shiftMonth,dueDate} from './period.js?v=9';
-import {validatePayments,pendingPayments,fundingPlan} from './payments.js?v=9';
+import {localDate,monthOf} from './finance.js?v=10';
+import {cycleDay,inPeriod,periodRange,periodKey,shiftMonth,dueDate} from './period.js?v=10';
+import {validatePayments,pendingPayments,fundingPlan} from './payments.js?v=10';
 export const blankShared=()=>({version:1,cycleDay:26,safetyBuffer:10000,commitments:[],contributionPlans:[],openingBalance:0,startDate:localDate(),transactions:[]});
 export function contributionPlan(data,uid,month){return (data.contributionPlans||[]).filter(p=>p.uid===uid&&p.start<=month).sort((a,b)=>a.start.localeCompare(b.start)).at(-1);}
 export function scheduledContributions(data,month){
@@ -16,12 +16,16 @@ export function scheduledContributions(data,month){
     const total=row.paid+row.pending,first=Math.ceil(total/2);
     plan.memberUids.forEach((uid,index)=>expected.push({uid,amount:index===0?first:total-first,name:'Extra · '+row.item.name,date:dueDate(month,row.item.day,day),fundingLoanId:row.item.id}));
   }
+  for(const extra of (data.extraContributions||[]).filter(e=>e.start<=month&&e.end>=month)){
+    const total=Object.hasOwn(extra.periodAmounts,month)?extra.periodAmounts[month]:extra.amount,first=extra.memberUids.length===2?Math.ceil(total/2):total;
+    extra.memberUids.forEach((uid,index)=>expected.push({uid,amount:index===0?first:total-first,name:'Extra · '+extra.name,date:dueDate(month,day,day),extraContributionId:extra.id}));
+  }
   // Recorded transfers first cover the regular contribution, then the loan extras.
   // This also reconciles a single bank transfer containing both amounts.
   const recorded=new Map();for(const t of data.transactions.filter(t=>t.type==='contribution'&&inPeriod(t.date,month,day)))recorded.set(t.contributorUid,(recorded.get(t.contributorUid)||0)+t.amount);
   return expected.flatMap(entry=>{
     const credit=recorded.get(entry.uid)||0,amount=Math.max(0,entry.amount-credit);recorded.set(entry.uid,Math.max(0,credit-entry.amount));if(!amount)return [];
-    return [{id:`automatic:${entry.fundingLoanId||'regular'}:${entry.uid}:${month}`,type:'contribution',name:entry.name,amount,date:entry.date<data.startDate?data.startDate:entry.date,category:'',contributorUid:entry.uid,recordedBy:entry.uid,automatic:true,...(entry.fundingLoanId?{fundingLoanId:entry.fundingLoanId}:{})}];
+    return [{id:`automatic:${entry.extraContributionId?'extra:'+entry.extraContributionId:entry.fundingLoanId||'regular'}:${entry.uid}:${month}`,type:'contribution',name:entry.name,amount,date:entry.date<data.startDate?data.startDate:entry.date,category:'',contributorUid:entry.uid,recordedBy:entry.uid,automatic:true,...(entry.fundingLoanId?{fundingLoanId:entry.fundingLoanId}:{}),...(entry.extraContributionId?{extraContributionId:entry.extraContributionId}:{})}];
   });
 }
 export function validateShared(data){
@@ -32,6 +36,8 @@ export function validateShared(data){
   if(!data||data.version!==1||!money(data.openingBalance)||!date(data.startDate)||!Array.isArray(data.transactions)||data.transactions.length>50000)fail();
   if(data.cycleDay!==undefined&&(!Number.isInteger(data.cycleDay)||data.cycleDay<1||data.cycleDay>28))fail();
   if(data.safetyBuffer!==undefined&&!money(data.safetyBuffer))fail();validatePayments(data.commitments||[]);
+  if(data.lastBalanceCheck!==undefined&&(!data.lastBalanceCheck||!date(data.lastBalanceCheck.date)||!Number.isSafeInteger(data.lastBalanceCheck.amount)||Math.abs(data.lastBalanceCheck.amount)>1e12))fail();
+  if(data.extraContributions!==undefined){const month=s=>typeof s==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(s),ids=new Set();if(!Array.isArray(data.extraContributions)||data.extraContributions.length>1000)fail();for(const e of data.extraContributions){if(!e||!text(e.id)||ids.has(e.id)||!text(e.name)||!money(e.amount)||!e.amount||!month(e.start)||!month(e.end)||e.end<e.start||!Array.isArray(e.memberUids)||![1,2].includes(e.memberUids.length)||new Set(e.memberUids).size!==e.memberUids.length||e.memberUids.some(uid=>!text(uid,128))||!e.periodAmounts||typeof e.periodAmounts!=='object'||Array.isArray(e.periodAmounts)||Object.entries(e.periodAmounts).some(([m,v])=>!month(m)||!money(v)))fail();ids.add(e.id);}}
   if(data.contributionPlans!==undefined){
     if(!Array.isArray(data.contributionPlans)||data.contributionPlans.length>2000)fail();
     const versions=new Set(),month=m=>typeof m==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(m);
@@ -43,6 +49,7 @@ export function validateShared(data){
     ids.add(t.id);
     if(t.commitmentId&&(!data.commitments?.some(i=>i.id===t.commitmentId)||t.type!=='expense'))fail();
     if(t.principal!==undefined&&(!money(t.principal)||t.principal>t.amount))fail();
+    if(t.reconcile!==undefined&&(typeof t.reconcile!=='boolean'||t.reconcile&&(!t.commitmentId||t.type!=='expense')))fail();
   }
   validatePayments(data.commitments||[],data.transactions);
   return data;
@@ -56,7 +63,7 @@ export function sharedSummary(data,month){
   const expenses=tx.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
   let automaticBefore=0,unresolvedBefore=0;
   // Carry the plan forward without writing fictitious bank transactions.
-  if(started&&((data.commitments||[]).length||(data.contributionPlans||[]).length))for(let key=periodKey(data.startDate,day);key<month;key=shiftMonth(key,1)){
+  if(started&&((data.commitments||[]).length||(data.contributionPlans||[]).length||(data.extraContributions||[]).length))for(let key=periodKey(data.startDate,day);key<month;key=shiftMonth(key,1)){
     const pending=pendingPayments(data.commitments||[],data.transactions,key,day);
     automaticBefore+=scheduledContributions(data,key).reduce((sum,t)=>sum+t.amount,0)-pending.known;
     unresolvedBefore+=pending.unknown;
@@ -66,5 +73,5 @@ export function sharedSummary(data,month){
   return {started,startBalance,contributions,income,expenses,periodSpending:expenses+pending.known,balance,tx,pending,unresolvedBefore,available:balance-pending.known};
 }
 export function personalContributions(ledgers,uid,month){
-  return ledgers.flatMap(({id,name,data})=>[...data.transactions,...(month?[-1,0,1].flatMap(offset=>scheduledContributions(data,shiftMonth(month,offset))):[])].filter(t=>t.type==='contribution'&&t.contributorUid===uid).map(t=>({id:`shared:${id}:${t.id}`,type:'shared',amount:t.amount,date:t.date,name:`${t.fundingLoanId?t.name:t.automatic?'Aportación recurrente':'Aportación'} · ${name}`,category:'Cuenta compartida',link:id,principal:0})));
+  return ledgers.flatMap(({id,name,data})=>[...data.transactions,...(month?[-1,0,1].flatMap(offset=>scheduledContributions(data,shiftMonth(month,offset))):[])].filter(t=>t.type==='contribution'&&t.contributorUid===uid).map(t=>({id:`shared:${id}:${t.id}`,type:'shared',amount:t.amount,date:t.date,name:`${t.fundingLoanId||t.extraContributionId?t.name:t.automatic?'Aportación recurrente':'Aportación'} · ${name}`,category:'Cuenta compartida',link:id,principal:0})));
 }

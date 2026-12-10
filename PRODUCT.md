@@ -28,3 +28,6 @@ Los gastos fijos y las cuotas se descuentan automáticamente en cada periodo, si
 
 
 Los préstamos comunes pueden cubrirse con aportaciones adicionales al 50 % de las dos personas. Se vinculan a la cuota mensual, se ajustan con sus excepciones de periodo y terminan con el préstamo. Se distinguen por nombre en el historial y no modifican las aportaciones habituales. Activar o desactivar el reparto tiene vigencia desde el periodo seleccionado.
+
+
+Cada usuario dispone de una cuenta de ahorro personal con saldo fechado y aportación por nómina, proyección condicionada al plan y registro de transferencias sin duplicar la reserva ni los objetivos. Las compras pueden sustituir el importe previsto de un recurrente solo en su periodo. La próxima nómina muestra cambios conocidos; simular una aportación usa una copia hasta aplicar el cambio. La comprobación bancaria compara con el plan hasta la fecha elegida y guarda solo la observación. La cuenta común admite extras temporales independientes de préstamos, para una persona o ambas al 50 %, con inicio, fin y excepciones mensuales.

@@ -1,7 +1,7 @@
-import {paymentKinds,pendingPayments,paymentRemaining,fundingPlan} from './payments.js?v=9';
-import {cycleDay,inPeriod,dueDate,periodKey} from './period.js?v=9';
-import {cents,euros,localDate} from './finance.js?v=9';
-import {glyph,categoryIcon,shortDate} from './visuals.js?v=9';
+import {paymentKinds,pendingPayments,paymentRemaining,fundingPlan} from './payments.js?v=10';
+import {cycleDay,inPeriod,dueDate,periodKey} from './period.js?v=10';
+import {cents,euros,localDate} from './finance.js?v=10';
+import {glyph,categoryIcon,shortDate} from './visuals.js?v=10';
 export function createPaymentUI({ui,context,prefix}){
  const {esc,money,button,field,select,dialog,confirmAction}=ui;
  function view(month){const ctx=context(),pending=pendingPayments(ctx.data.commitments||[],ctx.data.transactions,month,cycleDay(ctx.data));return `<section class="payments-section" id="${prefix}-payments"><div class="section-heading"><h2>Gastos recurrentes del periodo</h2>${button(prefix+'-add','+ Añadir gasto','text-button')}</div><p class="section-copy">Se descuentan automáticamente. Toca uno para cambiar solo este periodo o indicar que no se cobra.</p>${pending.rows.length?pending.rows.map(r=>`<button class="payment-line" data-action="${prefix}-amount" data-id="${esc(r.item.id)}"><span class="category-symbol ${r.unknown?'amber':''}">${glyph(r.item.kind==='card'?'card':r.item.kind==='loan'?'loans':categoryIcon(r.item.name))}</span><span class="line-copy"><strong>${esc(r.item.name)}</strong><small>${r.expected===0&&!r.paid?'Este periodo no se cobra':paymentKinds[r.item.kind]}${Object.hasOwn(r.item.periodAmounts,month)?' · Ajustado este periodo':''}${r.item.kind==='loan'?' · Saldo declarado '+money(paymentRemaining(r.item,ctx.data.transactions)):''}${fundingPlan(r.item,month)?.memberUids.length===2?' · Aportaciones extra al 50 %':''}${r.item.end?' · Último periodo '+esc(r.item.end):''}</small></span><span class="payment-amount ${r.unknown?'pending-amount':''}">${r.unknown?'Importe por concretar':money(r.paid+r.pending)}</span>${glyph('chevron')}</button>`).join(''):'<p class="quiet-empty">Añade luz, agua, tarjeta o una cuota. Se incluirán en cada periodo mientras estén activos.</p>'}</section>`;}
