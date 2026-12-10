@@ -1,12 +1,13 @@
-import {createPersonalPlanning} from './planning-ui.js?v=10';
-import {personalView} from './simple-personal.js?v=10';
-import {createPaymentUI} from './payment-ui.js?v=10';
-import {glyph,categories} from './visuals.js?v=10';
-import {cycleDay,periodKey,periodRange,periodLabel,inPeriod} from './period.js?v=10';
-import {blank,cents,euros,localDate,planAt,summary,active,remaining,validate} from './finance.js?v=10';
-import {createAccountStore} from './account-store.js?v=10';
-import {createAuthUI,friendlyError} from './auth-ui.js?v=10';
-import {createSharedFeature} from './shared-ui.js?v=10';
+import {watchClientUpdates} from './client-update.js?v=11';
+import {createPersonalPlanning} from './planning-ui.js?v=11';
+import {personalView} from './simple-personal.js?v=11';
+import {createPaymentUI} from './payment-ui.js?v=11';
+import {glyph,categories} from './visuals.js?v=11';
+import {cycleDay,periodKey,periodRange,periodLabel,inPeriod} from './period.js?v=11';
+import {blank,cents,euros,localDate,planAt,summary,active,remaining,validate} from './finance.js?v=11';
+import {createAccountStore} from './account-store.js?v=11';
+import {createAuthUI,friendlyError} from './auth-ui.js?v=11';
+import {createSharedFeature} from './shared-ui.js?v=11';
 const $=s=>document.querySelector(s), key='bolsillo-v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(euros(n));
@@ -152,4 +153,4 @@ window.addEventListener('online',()=>{store?.setOnline(true);sharedFeature?.setO
 window.addEventListener('pagehide',()=>{sharedFeature?.stop();store?.clear();data=blank();$('#content').innerHTML='';$('#fields').innerHTML='';document.body.classList.add('account-locked');});
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
 authUI.initialize();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>toast('No se pudo activar el modo sin conexión. Puedes seguir usando la aplicación.'));
+void watchClientUpdates({canReload:()=>!$('#modal').open&&!formBusy,onError:()=>toast('No se pudo activar el modo sin conexión. Puedes seguir usando la aplicación.')});

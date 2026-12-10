@@ -1,4 +1,4 @@
-import {inPeriod,periodRange} from './period.js?v=10';
+import {inPeriod,periodRange} from './period.js?v=11';
 export const paymentKinds={fixed:'Recibo fijo',variable:'Recibo variable',card:'Tarjeta de crédito',loan:'Préstamo'};
 export const fundingPlan=(item,month)=>(item.fundingPlans||[]).filter(p=>p.start<=month).sort((a,b)=>a.start.localeCompare(b.start)).at(-1);
 export function validatePayments(items=[],transactions=[]){

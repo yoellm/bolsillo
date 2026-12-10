@@ -1,12 +1,12 @@
-import {createSharedPlanning,createExtraContributionUI} from './planning-ui.js?v=10';
-import {commonView} from './simple-shared.js?v=10';
-import {createPaymentUI} from './payment-ui.js?v=10';
-import {cycleDay,inPeriod,periodRange,periodLabel,periodKey} from './period.js?v=10';
-import {glyph,categories,shortDate} from './visuals.js?v=10';
-import {createAccountStore} from './account-store.js?v=10';
-import {blankShared,validateShared,sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=10';
-import {localDate,euros,cents} from './finance.js?v=10';
-import {friendlyError} from './auth-ui.js?v=10';
+import {createSharedPlanning,createExtraContributionUI} from './planning-ui.js?v=11';
+import {commonView} from './simple-shared.js?v=11';
+import {createPaymentUI} from './payment-ui.js?v=11';
+import {cycleDay,inPeriod,periodRange,periodLabel,periodKey} from './period.js?v=11';
+import {glyph,categories,shortDate} from './visuals.js?v=11';
+import {createAccountStore} from './account-store.js?v=11';
+import {blankShared,validateShared,sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=11';
+import {localDate,euros,cents} from './finance.js?v=11';
+import {friendlyError} from './auth-ui.js?v=11';
 
 export function createSharedFeature({user,service,ui,onChange,personalContext}){
   const {esc,money,head,button,row,empty,field,select,amountField,dialog,confirmAction,toast,download}=ui;

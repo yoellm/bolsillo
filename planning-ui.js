@@ -1,8 +1,8 @@
-import {euros,cents,localDate,planAt,summary} from './finance.js?v=10';
-import {cycleDay,periodKey,periodLabel,shiftMonth} from './period.js?v=10';
-import {savingsBalance,savingsForecast} from './saving-account.js?v=10';
-import {nextPeriod,sharedBalanceAt,simulatedContribution} from './planning.js?v=10';
-import {sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=10';
+import {euros,cents,localDate,planAt,summary} from './finance.js?v=11';
+import {cycleDay,periodKey,periodLabel,shiftMonth} from './period.js?v=11';
+import {savingsBalance,savingsForecast} from './saving-account.js?v=11';
+import {nextPeriod,sharedBalanceAt,simulatedContribution} from './planning.js?v=11';
+import {sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=11';
 export function nextPeriodHTML(result,day,{esc,money}){return `<p class="field-help">${esc(periodLabel(result.month,day))}. Es una previsión con tus importes habituales; los gastos variables futuros pueden cambiar.</p><div class="planning-figures"><div><small>Pagos y aportaciones comunes actuales</small><strong>${money(result.currentRecurring)}</strong></div><div><small>Próximo periodo</small><strong>${money(result.futureRecurring)}</strong></div></div>${result.currentContributions!==result.futureContributions?`<p>Las aportaciones pasan de ${money(result.currentContributions)} a ${money(result.futureContributions)}.</p>`:''}${result.unknown?'<p class="field-help negative">Faltan importes por concretar. La previsión está incompleta.</p>':''}<h3>Qué cambia</h3>${result.changes.length?'<ul class="planning-changes">'+result.changes.map(c=>`<li><strong>${esc(c.name)}</strong><span>${c.before===null?'Sin importe':money(c.before)} → ${c.after===null?'Sin importe':money(c.after)}</span>${c.common?'<small>Cambio en la cuenta común; tu aportación habitual se mantiene salvo que la ajustes.</small>':''}</li>`).join('')+'</ul>':'<p class="field-help">No hay cambios conocidos en los recurrentes.</p>'}`;}
 export function createPersonalPlanning({context,ui}){
  const {esc,money,button,field,dialog}=ui;

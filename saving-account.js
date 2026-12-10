@@ -1,4 +1,4 @@
-import {cycleDay,inPeriod,periodKey,periodRange,shiftMonth} from './period.js?v=10';
+import {cycleDay,inPeriod,periodKey,periodRange,shiftMonth} from './period.js?v=11';
 export function savingAccountPlan(data,month){const a=data.savingsAccount;if(!a||month<a.start)return 0;return a.monthlyAmount;}
 const counted=(t,a)=>t.type==='saving'&&(t.date>a.date||t.date===a.date&&!(a.includedSavingIds||[]).includes(t.id));
 export function savingsBalance(data,date){const a=data.savingsAccount;if(!a)return null;if(date<a.date)return null;return a.balance+data.transactions.filter(t=>counted(t,a)&&t.date<=date).reduce((sum,t)=>sum+t.amount,0);}
