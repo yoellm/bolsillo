@@ -43,7 +43,7 @@ El periodo personal empieza el día en que se cobra la nómina y termina el día
 
 El día habitual (26 por defecto, 1–28, en Más → Mi nómina) solo estima el próximo cobro y se usa en los periodos sin nómina marcada. Si la siguiente nómina se retrasa, el periodo sigue abierto hasta 14 días después del día habitual; pasado ese margen se aplica el día habitual. En Mi nómina se pueden marcar cobros anteriores (los 12 últimos ingresos): los meses sin marcar conservan sus fechas.
 
-La cuenta común mantiene un día fijo (Fechas y colchón), porque cada persona puede cobrar un día distinto. Las aportaciones se asignan por periodo y no por fecha: `period` permite que una transferencia hecha el día del cobro cuente para el mes siguiente, y se descuenta una sola vez del disponible personal. Un cargo bancario que se registra a mano en un recibo personal sigue contando por su fecha.
+La cuenta común mantiene un día fijo (Cuándo empieza el mes), porque cada persona puede cobrar un día distinto. Las aportaciones se asignan por periodo y no por fecha: `period` permite que una transferencia hecha el día del cobro cuente para el mes siguiente, y se descuenta una sola vez del disponible personal. Un cargo bancario que se registra a mano en un recibo personal sigue contando por su fecha.
 
 Los ingresos del resumen son el mayor entre el ingreso previsto y los ingresos registrados ese mes. Si cobras menos de lo previsto, ajusta el plan. Cada fijo o préstamo reserva el mayor entre su cuota prevista y los pagos vinculados del mes. Los pagos parciales mantienen la reserva pendiente y los excesos aumentan el coste. Las cuotas ya liquidadas dejan de reservarse el mes siguiente; los días 29–31 deben interpretarse como fin de mes cuando no existan.
 
@@ -87,7 +87,7 @@ Cada guardado es una transacción con revisión esperada; si otro dispositivo ca
 
 La conexión usa long polling de Firestore para soportar redes que retienen respuestas en streaming. Cada fase inicial (sesión o primera lectura) tiene un límite de espera de 12 segundos: si no responde, se muestra un error con Reintentar y Salir y volver a entrar, sin dar por vacíos los datos ni guardarlos encima. Reintentar renueva el token de sesión, cancela suscripciones anteriores y descarta intentos obsoletos. La respuesta tardía de una lectura válida puede recuperar la vista automáticamente.
 
-Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 22.
+Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 23.
 
 ## Publicar en otro repositorio de GitHub
 
@@ -154,6 +154,12 @@ Eliminar (también en las aportaciones temporales) pregunta el motivo: por error
 He amortizado parte reduce la cuota o el plazo desde el mes elegido. Los meses anteriores conservan su cuota. La nueva cuota o el nuevo final son una estimación proporcional, sin intereses, que se corrige con el dato del banco. El importe puede descontarse de la cuenta, repartirse a medias o no descontarse. Se guarda en `amortizations`; si queda a cero, el préstamo se marca `settled` y conserva su historial.
 
 Los préstamos personales antiguos de `loans` se leen como pagos de `commitments` y se guardan así con el siguiente cambio.
+
+### Mes de la cuenta común
+
+En En común → Ajustes de la cuenta → Cuándo empieza el mes se elige entre un día fijo y la primera nómina de los dos (`startWithPayroll`). En ese caso cada persona publica en `payrolls` solo su identificador y el día en que cobra, nunca el importe; manda la fecha más temprana de cada mes. La app lo actualiza al abrirse y al registrar una nómina (`syncPayrolls`).
+
+Con `resetMonthly`, cada mes empieza a 0 y no arrastra lo que sobró o faltó. El saldo inicial admite cualquier fecha pasada: los movimientos anteriores quedan como historial y los posteriores vuelven a contar (`moveOpening`).
 
 ### Cuenta de ahorro personal
 

@@ -1,14 +1,14 @@
-import {watchClientUpdates} from './client-update.js?v=22';
-import {createPersonalPlanning} from './planning-ui.js?v=22';
-import {personalView} from './simple-personal.js?v=22';
-import {createPaymentUI} from './payment-ui.js?v=22';
-import {glyph,categories,categoryIcon} from './visuals.js?v=22';
-import {cycleDay,cycleOf,periodKey,periodRange,periodLabel,inPeriod,monthName,usualStart,payrollMonth,applyPayroll} from './period.js?v=22';
-import {blank,cents,euros,localDate,planAt,summary,active,remaining,validate} from './finance.js?v=22';
-import {loanPrincipal,upgradeLoans} from './payments.js?v=22';
-import {createAccountStore} from './account-store.js?v=22';
-import {createAuthUI,friendlyError} from './auth-ui.js?v=22';
-import {createSharedFeature} from './shared-ui.js?v=22';
+import {watchClientUpdates} from './client-update.js?v=23';
+import {createPersonalPlanning} from './planning-ui.js?v=23';
+import {personalView} from './simple-personal.js?v=23';
+import {createPaymentUI} from './payment-ui.js?v=23';
+import {glyph,categories,categoryIcon} from './visuals.js?v=23';
+import {cycleDay,cycleOf,periodKey,periodRange,periodLabel,inPeriod,monthName,usualStart,payrollMonth,applyPayroll} from './period.js?v=23';
+import {blank,cents,euros,localDate,planAt,summary,active,remaining,validate} from './finance.js?v=23';
+import {loanPrincipal,upgradeLoans} from './payments.js?v=23';
+import {createAccountStore} from './account-store.js?v=23';
+import {createAuthUI,friendlyError} from './auth-ui.js?v=23';
+import {createSharedFeature} from './shared-ui.js?v=23';
 const $=s=>document.querySelector(s), key='bolsillo-v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(euros(n));
@@ -173,10 +173,10 @@ const authUI=createAuthUI((user,services)=>{
   if(!monthReady){monthReady=true;setMonth(currentMonth(page));}
   $('#sync-label').textContent=state.saving?'Guardando…':state.online?'Cuenta sincronizada':'Sin conexión · Solo lectura';
   $('#sidebar-email').textContent=account.email;
-  authUI.ready();render();
+  authUI.ready();render();setTimeout(()=>{if(epoch===sessionEpoch)sharedFeature?.syncPayrolls();},0);
  });
  store.open(user);
- sharedFeature=createSharedFeature({personalContext:()=>({data,month,uid:account?.uid,ledgers:sharedFeature?.sharedStatus||[]}),user,service:services.sharedService,ui:{esc,money,head,button,row,empty,field,select,amountField,dialog,confirmAction,toast,download},onChange:()=>{if(epoch!==sessionEpoch)return;if(chooseInitialAccount&&sharedFeature?.loaded&&sharedFeature.personalReady()){chooseInitialAccount=false;if(!sharedFeature.accountCount&&sharedFeature.inviteCount)openPage('shared');}render();}});
+ sharedFeature=createSharedFeature({personalContext:()=>({data,month,ready:monthReady,uid:account?.uid,ledgers:sharedFeature?.sharedStatus||[]}),user,service:services.sharedService,ui:{esc,money,head,button,row,empty,field,select,amountField,dialog,confirmAction,toast,download,showCurrentMonth:()=>{setMonth(currentMonth('shared'));render();}},onChange:()=>{if(epoch!==sessionEpoch)return;if(chooseInitialAccount&&sharedFeature?.loaded&&sharedFeature.personalReady()){chooseInitialAccount=false;if(!sharedFeature.accountCount&&sharedFeature.inviteCount)openPage('shared');}render();setTimeout(()=>{if(epoch===sessionEpoch)sharedFeature?.syncPayrolls();},0);}});
 });
 window.addEventListener('offline',()=>{store?.setOnline(false);sharedFeature?.setOnline(false);toast('Sin conexión. Puedes consultar lo cargado, pero necesitas conexión para guardar.');});
 window.addEventListener('online',()=>{store?.setOnline(true);sharedFeature?.setOnline(true);});

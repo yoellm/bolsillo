@@ -1,12 +1,12 @@
-import {glyph,categoryIcon,shortDate} from './visuals.js?v=22';
-import {cycleDay,cycleOf,daysBetween,inPeriod,isOpen,periodLabel,periodRange,shiftMonth,usualStart} from './period.js?v=22';
-import {localDate} from './finance.js?v=22';
-import {savingAdvice} from './saving-advice.js?v=22';
-import {sharedSummary} from './shared-finance.js?v=22';
-import {adviceView,askAmounts,monthLine,setupGuide} from './simple-shared.js?v=22';
+import {glyph,categoryIcon,shortDate} from './visuals.js?v=23';
+import {cycleOf,daysBetween,inPeriod,isOpen,periodLabel,periodRange,shiftMonth,usualStart} from './period.js?v=23';
+import {localDate} from './finance.js?v=23';
+import {savingAdvice} from './saving-advice.js?v=23';
+import {sharedSummary} from './shared-finance.js?v=23';
+import {adviceView,askAmounts,monthLine,setupGuide} from './simple-shared.js?v=23';
 export function personalView({data,month,summary:s,ready,shared,ui,paymentView}){
  const {head,money,button,esc,row,empty}=ui;
- const common=(shared?.sharedStatus||[]).map(a=>{const s=sharedSummary(a.data,month),advice=savingAdvice({funds:s.available,unknown:s.pending.unknown+s.unresolvedBefore,transactions:a.data.transactions,month,day:cycleDay(a.data),today:localDate(),buffer:a.data.safetyBuffer??10000,expenseType:t=>t.type==='expense'&&!t.commitmentId});return {...s,advice};});
+ const common=(shared?.sharedStatus||[]).map(a=>{const s=sharedSummary(a.data,month),advice=savingAdvice({funds:s.available,unknown:s.pending.unknown+s.unresolvedBefore,transactions:a.data.transactions,month,day:cycleOf(a.data),today:localDate(),buffer:a.data.safetyBuffer??10000,expenseType:t=>t.type==='expense'&&!t.commitmentId});return {...s,advice};});
  const unknown=s.pending.unknown+common.reduce((sum,c)=>sum+c.pending.unknown+c.unresolvedBefore,0);
  const advice=!s.actualIncome?{amount:0,status:'need-income',message:'Añade lo que has cobrado para recomendar ahorro con dinero recibido, no solo previsto.'}:savingAdvice({funds:s.available-Math.max(0,s.income-s.actualIncome),unknown,extraBlocked:common.some(c=>c.available<0||c.advice.status==='learning'||c.advice.status==='estimate'&&c.available<c.advice.reserve+c.advice.buffer),extraReason:common.some(c=>c.advice.status==='learning')?'Faltan gastos habituales de la cuenta común para estimar cuánto puedes apartar.':'La cuenta común puede necesitar más dinero antes del próximo cobro. Revisa sus pagos y el gasto habitual.',transactions:data.transactions,month,day:cycleOf(data),today:localDate(),buffer:data.safetyBuffer??10000,allowNoVariableHistory:common.some(c=>c.expenses>0),variableFloor:Math.max(0,s.variable-s.variableRows.reduce((sum,r)=>sum+r.spent,0))});
  if(advice.status==='pending'){const commonUnknown=common.some(c=>c.pending.unknown+c.unresolvedBefore>0);if(commonUnknown){advice.action='goto-shared';advice.actionLabel='Completar importes comunes';}else if(s.pending.unknown){advice.action='personal-show-payments';advice.actionLabel='Completar mis importes';}else {advice.action='goto-shared';advice.actionLabel='Revisar cuenta común';if(common.some(c=>c.advice.status==='learning'))advice.message='Aún hay poco historial de gasto variable en la cuenta común. Los pagos de cada mes ya están descontados; este aviso solo limita la recomendación de ahorro.';}}

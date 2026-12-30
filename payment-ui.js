@@ -1,8 +1,8 @@
-import {applyHistoricalDate,bindHistoricalDate} from './shared-history-ui.js?v=22';
-import {paymentKinds,pendingPayments,paymentRemaining,fundingPlan,amortizeLoan,amortizationEstimate,loanPrincipal,setFunding,removePayment,paymentLink} from './payments.js?v=22';
-import {cycleOf,inPeriod,periodRange,dueDate,monthName,periodKey,periodLabel,shiftMonth} from './period.js?v=22';
-import {cents,euros,localDate} from './finance.js?v=22';
-import {glyph,categoryIcon,shortDate} from './visuals.js?v=22';
+import {applyHistoricalDate,bindHistoricalDate} from './shared-history-ui.js?v=23';
+import {paymentKinds,pendingPayments,paymentRemaining,fundingPlan,amortizeLoan,amortizationEstimate,loanPrincipal,setFunding,removePayment,paymentLink} from './payments.js?v=23';
+import {cycleOf,inPeriod,periodRange,dueDate,monthName,periodKey,periodLabel,shiftMonth} from './period.js?v=23';
+import {cents,euros,localDate} from './finance.js?v=23';
+import {glyph,categoryIcon,shortDate} from './visuals.js?v=23';
 const kindChoices={fixed:'Fijo',variable:'Cambia',card:'Tarjeta',loan:'Préstamo'};
 const kindLabels={fixed:'Siempre lo mismo',variable:'Cambia cada mes',card:'Tarjeta de crédito',loan:'Préstamo'};
 export function createPaymentUI({ui,context,prefix}){

@@ -9,6 +9,8 @@ export const usualStart=(month,cycle)=>{const day=dayOf(cycle);return day===1?mo
 export const MAX_DELAY=14;
 export function cycleOf(data,now=today()){
  const day=cycleDay(data),starts={};for(const t of data?.transactions||[])if(t.type==='income'&&t.payroll)starts[t.payroll]=t.date;
+ // La cuenta común empieza con la primera nómina de cualquiera de los dos; solo guarda los días de cobro.
+ if(data?.startWithPayroll)for(const {date} of data.payrolls||[]){const key=payrollMonth(date,day);if(!starts[key]||date<starts[key])starts[key]=date;}
  const last=Object.keys(starts).sort().at(-1);if(!last)return day;
  // Si el cobro se retrasa, el mes sigue abierto hasta que se registre (con un límite prudente).
  const next=shiftMonth(last,1),usual=usualStart(next,day),waiting=now>=usual&&now>=starts[last]&&now<=addDays(usual,MAX_DELAY)?{month:next,start:addDays(now,1)}:null;

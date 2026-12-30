@@ -1,4 +1,4 @@
-import {dueDate,inPeriod,periodKey,periodRange,shiftMonth} from './period.js?v=22';
+import {dueDate,inPeriod,periodKey,periodRange,shiftMonth} from './period.js?v=23';
 export const paymentKinds={fixed:'Recibo fijo',variable:'Recibo variable',card:'Tarjeta de crédito',loan:'Préstamo'};
 export const fundingPlan=(item,month)=>(item.fundingPlans||[]).filter(p=>p.start<=month).sort((a,b)=>a.start.localeCompare(b.start)).at(-1);
 // Quién paga la cuota. Al cambiarlo vale desde la primera cuota, o solo desde un mes si se pide.
@@ -84,8 +84,8 @@ export function pendingPayments(items,transactions,month,day=26){
  const {start}=periodRange(month,day),tx=transactions.filter(t=>inPeriod(t.date,month,day));
  const recorded=i=>transactions.filter(t=>paymentLink(t)===i.id&&t.date<start).reduce((sum,t)=>sum+(t.principal||0),0);
  // Los meses ya cerrados no cambian al corregir el total. Con fecha final, manda esa fecha y no la estimación.
- const visibleLoan=i=>i.balanceDate&&dueDate(month,i.day,day)<=i.balanceDate||(i.end?i.balance-recorded(i)>0:paymentRemaining(i,transactions,day,start)>0);
- const usual=(i,linked)=>{if(i.kind!=='loan'||i.end||linked.length||dueDate(month,i.day,day)<=(i.balanceDate??LEGACY_BALANCE_DATE))return i.amount;const left=paymentRemaining(i,transactions,day,start);return Math.min(i.amount,left+interest(i,left));};
+ const visibleLoan=i=>i.balanceDate&&dueDate(month,i.day,day)<=i.balanceDate||(i.end?i.balance-recorded(i)>0:paymentRemaining(i,transactions,day,start,month)>0);
+ const usual=(i,linked)=>{if(i.kind!=='loan'||i.end||linked.length||dueDate(month,i.day,day)<=(i.balanceDate??LEGACY_BALANCE_DATE))return i.amount;const left=paymentRemaining(i,transactions,day,start,month);return Math.min(i.amount,left+interest(i,left));};
  const rows=(items||[]).filter(i=>i.start<=month&&(!i.end||i.end>=month)&&(i.kind!=='loan'||i.settled||tx.some(t=>paymentLink(t)===i.id)||visibleLoan(i))).map(item=>{
   const linked=tx.filter(t=>paymentLink(t)===item.id),paid=linked.reduce((sum,t)=>sum+t.amount,0);
   const expected=linked.some(t=>t.reconcile)?paid:Object.hasOwn(item.periodAmounts,month)?item.periodAmounts[month]:usual(item,linked);

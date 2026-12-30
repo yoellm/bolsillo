@@ -1,0 +1,23 @@
+// Mes común según la primera nómina, cuenta a 0 y cambio de fecha del saldo inicial. Solo requiere el servidor local.
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/yoelm/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const assert=require('node:assert/strict'),path=require('node:path'),auth=require('./browser-auth.cjs');const output=path.resolve(__dirname,'../test-results');let browser;
+const act=async(p,name)=>{await auth.openAll(p);await p.locator(`[data-action="${name}"]:visible`).first().click();},save=async p=>{await p.locator('#save-modal').click();await p.locator('#modal').waitFor({state:'hidden'});},balance=(p,n)=>p.locator('.balance').filter({hasText:n}).waitFor(),caption=p=>p.locator('#period-caption').innerText();
+const house=p=>p.evaluate(()=>JSON.parse(JSON.parse(sessionStorage.getItem('mem:house:house1')).payload));
+(async()=>{browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',headless:true});const context=await browser.newContext({viewport:{width:390,height:900},serviceWorkers:'block',reducedMotion:'reduce'}),p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(8000);
+ await auth.useMemory(context);await p.clock.setFixedTime(new Date('2026-12-30T10:00:00'));await p.goto('http://localhost:4174');await p.getByRole('heading',{name:'Empecemos por tu mes.'}).waitFor();
+ await act(p,'quick-payroll');await p.locator('[name=quick-amount]').fill('1850');await p.locator('[name=quick-date]').fill('2026-12-28');await save(p);
+ await auth.go(p,'En común');await act(p,'shared-create');await p.locator('[name=shared-name]').fill('Casa');await p.locator('[name=opening]').fill('300');await p.locator('[name=startDate]').fill('2026-12-27');await save(p);
+ // Un gasto antiguo impedía antes mover la fecha.
+ await act(p,'shared-add-expense');await p.locator('[name=shared-amount]').fill('20');await p.locator('#modal .form-options > summary').first().click();await p.locator('[name=shared-date]').fill('2026-12-03');await save(p);await balance(p,'300,00');
+ await act(p,'shared-edit-opening');await p.locator('[name=opening]').fill('0');await p.locator('[name=startDate]').fill('2026-12-20');await save(p);await balance(p,'0,00');assert.equal((await house(p)).startDate,'2026-12-20');
+ // El mes pasa a empezar con la nómina; se guarda el día, nunca el importe.
+ await act(p,'shared-cycle');await p.locator('[name=month-start]').selectOption('payroll');await p.locator('[name=month-balance]').selectOption('zero');await p.screenshot({path:path.join(output,'shared-cycle.png')});await save(p);await p.waitForFunction(()=>/28 dic — hasta cobrar/.test(document.querySelector('#period-caption').textContent));
+ assert.deepEqual((await house(p)).payrolls,[{uid:'alice',date:'2026-12-28'}]);assert.doesNotMatch(JSON.stringify(await house(p)),/185000/);
+ // La pareja cobró antes: manda su día.
+ await p.evaluate(()=>{const k='mem:house:house1',r=JSON.parse(sessionStorage.getItem(k)),d=JSON.parse(r.payload);d.payrolls.push({uid:'bob',date:'2026-12-23'});r.payload=JSON.stringify(d);r.revision++;sessionStorage.setItem(k,JSON.stringify(r));});await p.reload();await p.getByRole('heading',{name:'Mi mes',exact:true}).waitFor();assert.match(await caption(p),/28 dic/);await auth.go(p,'En común');assert.match(await caption(p),/23 dic — hasta cobrar/);
+ await act(p,'shared-contribution-plan');await p.locator('[name=contribution-amount]').fill('700');await save(p);await balance(p,'700,00');await auth.go(p,'Mi mes');await balance(p,'1150,00');
+ // Al registrar la nómina siguiente, la cuenta común abre el mes nuevo a 0 sin tocar nada.
+ await p.clock.setFixedTime(new Date('2027-01-27T10:00:00'));await p.reload();await p.getByRole('heading',{name:'Mi mes',exact:true}).waitFor();await act(p,'quick-payroll');await p.locator('[name=quick-amount]').fill('1900');await save(p);await p.waitForFunction(()=>JSON.parse(JSON.parse(sessionStorage.getItem('mem:house:house1')).payload).payrolls.length===3);
+ await balance(p,'1200,00');await auth.go(p,'En común');assert.match(await caption(p),/27 ene — hasta cobrar/);await balance(p,'700,00');assert.match(await p.locator('#shared-sum > summary').innerText(),/0,00/);await p.locator('#prev-month').click();assert.match(await caption(p),/23 dic — 26 ene/);
+ assert.deepEqual(errors,[]);await browser.close();console.log('PASS mes común con la primera nómina, solo días compartidos, cuenta a 0 y saldo inicial con fecha anterior.');
+})().catch(async error=>{console.error(error);await browser?.close();process.exit(1);});
