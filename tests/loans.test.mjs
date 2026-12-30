@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {paymentRemaining,loanPrincipal,removePayment,amortizeLoan,amortizationEstimate,pendingPayments,upgradeLoans} from '../payments.js';
+import {setFunding,paymentRemaining,loanPrincipal,removePayment,amortizeLoan,amortizationEstimate,pendingPayments,upgradeLoans} from '../payments.js';
 import {blank,summary,validate} from '../finance.js';
 import {blankShared,personalContributions,sharedSummary,validateShared} from '../shared-finance.js';
 const loan=(extra={})=>({id:'car',name:'Coche',kind:'loan',amount:20000,balance:240000,rate:0,day:5,start:'2027-03',end:'2028-02',periodAmounts:{'2027-03':600},...extra});
@@ -62,4 +62,11 @@ test('dejar de pagar conserva el pasado y borrar por error lo quita conservando 
  const stop=removePayment(shared,'car','stop','2027-04',true);validateShared(stop);assert.equal(due(stop.commitments[0],'2027-04'),20000);assert.equal(due(stop.commitments[0],'2027-05'),0);
  const all=removePayment(shared,'car','all','2027-04',true);validateShared(all);assert.equal(all.commitments.length,0);assert.equal(all.transactions.length,1);assert.equal(shared.commitments.length,1);
  const d=blank();d.commitments=[open()];d.transactions=[{id:'p',type:'bill',name:'Coche',amount:20000,principal:20000,date:'2027-03-05',category:'',link:'car',reconcile:true}];validate(d);const next=removePayment(d,'car','all','2027-04',false);validate(next);assert.equal(next.transactions[0].type,'variable');
+});
+test('pasar un préstamo a medias cubre también la cuota ya cobrada',()=>{
+ const half=['a','b'],base=open({day:29,start:'2027-01'}),halves=(plans,month)=>sharedSummary({...blankShared(),startDate:'2026-12-10',commitments:[{...base,fundingPlans:plans}]},month).contributions;
+ const first=setFunding(base,'2027-01',half,'2027-02');assert.deepEqual(['2027-01','2027-02'].map(m=>halves(first,m)),[20000,20000]);
+ const later=setFunding(base,'2027-01',half,'2027-02',true);assert.deepEqual(['2027-01','2027-02'].map(m=>halves(later,m)),[0,20000]);
+ assert.deepEqual(setFunding({...base,start:'2027-02',fundingPlans:[{start:'2027-02',memberUids:half}]},'2027-01',half,'2027-02'),[{start:'2027-01',memberUids:half}]);
+ assert.deepEqual(setFunding({...base,fundingPlans:first},'2027-01',[],'2027-03',true),[...first,{start:'2027-03',memberUids:[]}]);
 });

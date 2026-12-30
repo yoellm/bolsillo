@@ -1,6 +1,15 @@
-import {dueDate,inPeriod,periodKey,periodRange,shiftMonth} from './period.js?v=18';
+import {dueDate,inPeriod,periodKey,periodRange,shiftMonth} from './period.js?v=19';
 export const paymentKinds={fixed:'Recibo fijo',variable:'Recibo variable',card:'Tarjeta de crédito',loan:'Préstamo'};
 export const fundingPlan=(item,month)=>(item.fundingPlans||[]).filter(p=>p.start<=month).sort((a,b)=>a.start.localeCompare(b.start)).at(-1);
+// Quién paga la cuota. Al cambiarlo vale desde la primera cuota, o solo desde un mes si se pide.
+export function setFunding(item,start,members,month,fromMonth=false){
+ const same=(a,b)=>JSON.stringify(a||[])===JSON.stringify(b||[]),at=month<start?start:month;
+ // Si se adelanta la primera cuota, el reparto que empezaba con ella se adelanta también.
+ const plans=(item.fundingPlans||[]).map(p=>p.start===item.start&&start<item.start?{...p,start}:p);
+ if(same(fundingPlan({fundingPlans:plans},at)?.memberUids,members))return plans;
+ if(!fromMonth)return [{start,memberUids:members}];
+ return [...plans.filter(p=>p.start<at),{start:at,memberUids:members}];
+}
 export function validatePayments(items=[],transactions=[]){
  const money=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e12,month=s=>/^\d{4}-(0[1-9]|1[0-2])$/.test(s);
  if(!Array.isArray(items)||items.length>1000)throw Error('La lista de pagos no es válida.');
