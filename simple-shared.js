@@ -1,10 +1,10 @@
-import {extraContributionsHTML} from './planning-ui.js?v=24';
-import {contributionPlan} from './shared-finance.js?v=24';
-import {sharedSummary} from './shared-finance.js?v=24';
-import {cycleOf} from './period.js?v=24';
-import {localDate} from './finance.js?v=24';
-import {savingAdvice} from './saving-advice.js?v=24';
-import {glyph,categoryIcon,shortDate} from './visuals.js?v=24';
+import {extraContributionsHTML} from './planning-ui.js?v=25';
+import {contributionPlan} from './shared-finance.js?v=25';
+import {sharedSummary} from './shared-finance.js?v=25';
+import {cycleOf} from './period.js?v=25';
+import {localDate} from './finance.js?v=25';
+import {savingAdvice} from './saving-advice.js?v=25';
+import {glyph,categoryIcon,shortDate} from './visuals.js?v=25';
 // Una fila del mes: el importe a la vista y, al tocarla, su detalle.
 export function monthLine(id,label,value,sign,money,detail){return `<details class="month-line" id="${id}"><summary><span>${label}</span><strong>${sign&&value?sign+' ':''}${money(value)}</strong></summary><div class="month-detail">${detail}</div></details>`;}
 // Los pagos sin importe se preguntan aquí mismo; un toque abre solo ese pago.
