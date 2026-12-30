@@ -87,7 +87,7 @@ Cada guardado es una transacción con revisión esperada; si otro dispositivo ca
 
 La conexión usa long polling de Firestore para soportar redes que retienen respuestas en streaming. Cada fase inicial (sesión o primera lectura) tiene un límite de espera de 12 segundos: si no responde, se muestra un error con Reintentar y Salir y volver a entrar, sin dar por vacíos los datos ni guardarlos encima. Reintentar renueva el token de sesión, cancela suscripciones anteriores y descarta intentos obsoletos. La respuesta tardía de una lectura válida puede recuperar la vista automáticamente.
 
-Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 14.
+Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 15.
 
 ## Publicar en otro repositorio de GitHub
 
@@ -140,6 +140,14 @@ En En común → Pagos de casa cada mes, pulsa Añadir préstamo a medias: el fo
 
 Cambiar u omitir una cuota solo ese periodo ajusta también las dos aportaciones extra. Terminan al finalizar el préstamo o cuando ya no queda cuota activa. Activar o desactivar el reparto se aplica desde el periodo elegido y conserva el historial anterior. Las transferencias registradas cubren primero la aportación habitual y después los extras, para reconciliar también una transferencia que incluya ambos importes sin duplicarla. Las aportaciones son previsiones de la app; no se ejecutan transferencias reales.
 
+
+### Fechas, primera cuota y amortizaciones
+
+Los préstamos, comunes o personales, piden la fecha de la primera cuota: puede ser futura y hasta entonces no se descuenta nada (aparecen en Empiezan más adelante). Una primera cuota distinta, por ejemplo de apertura, se guarda en `periodAmounts` del primer mes.
+
+He amortizado parte reduce la cuota o el plazo desde el mes elegido. Los meses anteriores conservan su cuota. La nueva cuota o el nuevo final son una estimación proporcional, sin intereses, que se corrige con el dato del banco. El importe puede descontarse de la cuenta, repartirse a medias o no descontarse. Se guarda en `amortizations`; si queda a cero, el préstamo se marca `settled` y conserva su historial.
+
+Los préstamos personales antiguos de `loans` se leen como pagos de `commitments` y se guardan así con el siguiente cambio.
 
 ### Cuenta de ahorro personal
 

@@ -1,13 +1,14 @@
-import {watchClientUpdates} from './client-update.js?v=14';
-import {createPersonalPlanning} from './planning-ui.js?v=14';
-import {personalView} from './simple-personal.js?v=14';
-import {createPaymentUI} from './payment-ui.js?v=14';
-import {glyph,categories,categoryIcon} from './visuals.js?v=14';
-import {cycleDay,cycleOf,periodKey,periodRange,periodLabel,inPeriod,monthName,usualStart,payrollMonth,applyPayroll} from './period.js?v=14';
-import {blank,cents,euros,localDate,planAt,summary,active,remaining,validate} from './finance.js?v=14';
-import {createAccountStore} from './account-store.js?v=14';
-import {createAuthUI,friendlyError} from './auth-ui.js?v=14';
-import {createSharedFeature} from './shared-ui.js?v=14';
+import {watchClientUpdates} from './client-update.js?v=15';
+import {createPersonalPlanning} from './planning-ui.js?v=15';
+import {personalView} from './simple-personal.js?v=15';
+import {createPaymentUI} from './payment-ui.js?v=15';
+import {glyph,categories,categoryIcon} from './visuals.js?v=15';
+import {cycleDay,cycleOf,periodKey,periodRange,periodLabel,inPeriod,monthName,usualStart,payrollMonth,applyPayroll} from './period.js?v=15';
+import {blank,cents,euros,localDate,planAt,summary,active,remaining,validate} from './finance.js?v=15';
+import {upgradeLoans} from './payments.js?v=15';
+import {createAccountStore} from './account-store.js?v=15';
+import {createAuthUI,friendlyError} from './auth-ui.js?v=15';
+import {createSharedFeature} from './shared-ui.js?v=15';
 const $=s=>document.querySelector(s), key='bolsillo-v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(euros(n));
@@ -167,7 +168,7 @@ const authUI=createAuthUI((user,services)=>{
   if(epoch!==sessionEpoch)return;
   if(state.error){data=blank();authUI.fail(state.error);return;}
   if(!state.ready)return;
-  data=state.data;accountRevision=state.revision;
+  data=upgradeLoans(state.data);accountRevision=state.revision;
   if(!monthReady){monthReady=true;setMonth(currentMonth(page));}
   $('#sync-label').textContent=state.saving?'Guardando…':state.online?'Cuenta sincronizada':'Sin conexión · Solo lectura';
   $('#sidebar-email').textContent=account.email;
