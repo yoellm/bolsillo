@@ -87,7 +87,7 @@ Cada guardado es una transacción con revisión esperada; si otro dispositivo ca
 
 La conexión usa long polling de Firestore para soportar redes que retienen respuestas en streaming. Cada fase inicial (sesión o primera lectura) tiene un límite de espera de 12 segundos: si no responde, se muestra un error con Reintentar y Salir y volver a entrar, sin dar por vacíos los datos ni guardarlos encima. Reintentar renueva el token de sesión, cancela suscripciones anteriores y descarta intentos obsoletos. La respuesta tardía de una lectura válida puede recuperar la vista automáticamente.
 
-Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 19.
+Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 20.
 
 ## Publicar en otro repositorio de GitHub
 
@@ -136,7 +136,7 @@ En Más → Pagos de cada mes hay una sola lista con gastos fijos, recibos, tarj
 
 ### Préstamos comunes con aportaciones extra
 
-En En común → Pagos de casa cada mes, pulsa Añadir préstamo a medias: el formulario abre ya como préstamo y con el reparto al 50 % elegido. También puedes abrir Pagos de casa cada mes y añadir o editar un préstamo. En Cómo cubrís esta cuota, elige Aportaciones extra al 50 %. Requiere que ambas personas sean miembros de la cuenta. Cada cuota genera dos aportaciones extra vinculadas al préstamo, además de las habituales; cada persona ve solo su salida personal. El cargo de la cuota sigue en la cuenta común una sola vez. El formulario muestra lo que aporta cada persona. Si la cuota tiene un céntimo impar, lo cubre la primera persona de la lista.
+En En común → Pagos de casa, pulsa Añadir préstamo a medias: el formulario abre ya como préstamo y con el reparto al 50 % elegido. También puedes abrir Pagos de casa y añadir o editar un préstamo. En Cómo cubrís esta cuota, elige Aportaciones extra al 50 %. Requiere que ambas personas sean miembros de la cuenta. Cada cuota genera dos aportaciones extra vinculadas al préstamo, además de las habituales; cada persona ve solo su salida personal. El cargo de la cuota sigue en la cuenta común una sola vez. El formulario muestra lo que aporta cada persona. Si la cuota tiene un céntimo impar, lo cubre la primera persona de la lista.
 
 Cambiar u omitir una cuota solo ese periodo ajusta también las dos aportaciones extra. Terminan al finalizar el préstamo o cuando ya no queda cuota activa. Activar o desactivar el reparto se aplica desde el periodo elegido y conserva el historial anterior. Las transferencias registradas cubren primero la aportación habitual y después los extras, para reconciliar también una transferencia que incluya ambos importes sin duplicarla. Las aportaciones son previsiones de la app; no se ejecutan transferencias reales.
 
@@ -167,13 +167,13 @@ Al añadir un gasto, selecciona el recurrente al que corresponde (personal o com
 
 ### Previsión, simulación y comprobación
 
-En Mi mes → Pagos de cada mes, Qué cambia en mi próxima nómina muestra pagos que terminan y cambios conocidos, incluyendo las cuentas comunes accesibles, sin suponer futuros ingresos no registrados. En En común → Herramientas, Qué cambia el mes que viene ofrece la previsión de esa cuenta. Probar otra aportación calcula el efecto personal y común sobre una copia: solo Aplicar solo este mes guarda el cambio, con control de conflictos habitual. Los extras se mantienen aparte y las transferencias ya registradas se conservan.
+En Mi mes → Pagos de cada mes, Qué cambia en mi próxima nómina muestra pagos que terminan y cambios conocidos, incluyendo las cuentas comunes accesibles, sin suponer futuros ingresos no registrados. En En común → Pagos de casa, Qué cambia el mes que viene ofrece la previsión de esa cuenta. Probar otra aportación calcula el efecto personal y común sobre una copia: solo Aplicar solo este mes guarda el cambio, con control de conflictos habitual. Los extras se mantienen aparte y las transferencias ya registradas se conservan.
 
 Comprobar saldo con el banco compara el saldo introducido con el plan hasta esa fecha, incluyendo solo los cargos y aportaciones previstos que ya vencen. Se guarda la última comprobación; no se sustituye el saldo inicial ni se generan ajustes ficticios. Los recibos sin importe hacen que la comparación sea incompleta.
 
 ### Aportaciones extra temporales independientes
 
-En En común → Lo que pone cada uno → Añadir extra se configuran nombre, importe total por periodo, una persona o ambas al 50 %, primer periodo y último incluido. No requieren un préstamo. Se añaden a la aportación habitual, permiten ajustar u omitir solo un periodo y terminan automáticamente tras el último. Se ven en Lo que pone cada uno y en los movimientos automáticos de cada periodo.
+En En común → Lo que ponéis → Poner un extra unos meses se configuran nombre, importe total por periodo, una persona o ambas al 50 %, primer periodo y último incluido. No requieren un préstamo. Se añaden a la aportación habitual, permiten ajustar u omitir solo un periodo y terminan automáticamente tras el último. Se ven en Lo que ponéis y en los movimientos automáticos de cada periodo.
 
 
 La recomendación de ahorro personal puede esperar si falta historial de gasto variable de la cuenta común, aunque sus recurrentes ya estén descontados. El aviso distingue este caso de los recibos sin importe y dirige a la cuenta correspondiente. No se pide marcar automáticamente los recurrentes como pagados.

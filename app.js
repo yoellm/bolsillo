@@ -1,14 +1,14 @@
-import {watchClientUpdates} from './client-update.js?v=19';
-import {createPersonalPlanning} from './planning-ui.js?v=19';
-import {personalView} from './simple-personal.js?v=19';
-import {createPaymentUI} from './payment-ui.js?v=19';
-import {glyph,categories,categoryIcon} from './visuals.js?v=19';
-import {cycleDay,cycleOf,periodKey,periodRange,periodLabel,inPeriod,monthName,usualStart,payrollMonth,applyPayroll} from './period.js?v=19';
-import {blank,cents,euros,localDate,planAt,summary,active,remaining,validate} from './finance.js?v=19';
-import {loanPrincipal,upgradeLoans} from './payments.js?v=19';
-import {createAccountStore} from './account-store.js?v=19';
-import {createAuthUI,friendlyError} from './auth-ui.js?v=19';
-import {createSharedFeature} from './shared-ui.js?v=19';
+import {watchClientUpdates} from './client-update.js?v=20';
+import {createPersonalPlanning} from './planning-ui.js?v=20';
+import {personalView} from './simple-personal.js?v=20';
+import {createPaymentUI} from './payment-ui.js?v=20';
+import {glyph,categories,categoryIcon} from './visuals.js?v=20';
+import {cycleDay,cycleOf,periodKey,periodRange,periodLabel,inPeriod,monthName,usualStart,payrollMonth,applyPayroll} from './period.js?v=20';
+import {blank,cents,euros,localDate,planAt,summary,active,remaining,validate} from './finance.js?v=20';
+import {loanPrincipal,upgradeLoans} from './payments.js?v=20';
+import {createAccountStore} from './account-store.js?v=20';
+import {createAuthUI,friendlyError} from './auth-ui.js?v=20';
+import {createSharedFeature} from './shared-ui.js?v=20';
 const $=s=>document.querySelector(s), key='bolsillo-v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(euros(n));
@@ -38,7 +38,7 @@ const personalPlanning=createPersonalPlanning({context:()=>({data,month,uid:acco
 const paymentUI=createPaymentUI({prefix:'personal-pay',ui:{esc,money,button,field,select,dialog,confirmAction},context:()=>({data,save:next=>save(next),shared:false})});
 function home(){return personalView({data,month,summary:getSummary(month),ready:personalComplete(),shared:sharedFeature,ui:{head,money,button,esc,row,empty},paymentView:recurringView});}
 function more(){return head('Más','')+'<section class="more-menu">'+[['cycle','Mi nómina','Qué día cobras y cuándo empieza tu mes','down'],['payments','Pagos de cada mes','Lo que pagas tú: móvil, seguros, tarjeta, préstamos','card'],['goals','Ahorro','Lo que apartas y para qué','goals'],['plan','Presupuesto','Opcional: límites para comida, ocio y otros gastos','plan'],['help','Cómo funciona','Qué apuntar y de dónde salen los números','check'],['settings','Ajustes','Tu cuenta, instalar en el móvil y copias','settings']].map(([id,title,sub,ico])=>`<button class="menu-line" ${id==='cycle'?'data-action="personal-cycle"':`data-page="${id}"`} aria-label="${esc(title)}"><span class="category-symbol">${glyph(ico)}</span><span class="line-copy"><strong>${title}</strong><small>${sub}</small></span>${glyph('chevron')}</button>`).join('')+'</section>';}
-function help(){return head('Cómo funciona','Lo justo para usar Bolsillo cada día.')+`<section class="panel help-list">${[['Tu mes va de nómina a nómina','Cuando cobres, pulsa Añadir ingreso y elige Mi nómina. Ese día empieza tu mes nuevo.'],['Lo que se repite, una sola vez','Alquiler, móvil, tarjeta o préstamos se añaden una vez en Pagos de cada mes. Se descuentan solos: no hace falta apuntarlos cuando te los cobran.'],['Lo del día a día, al momento','Apunta la compra, la gasolina o un café con Añadir gasto. Es lo único que tienes que hacer a menudo.'],['Te quedan','Es lo que has cobrado menos tus pagos de cada mes, tus compras, lo que pones en la cuenta de casa y lo que ahorras.'],['La cuenta de casa','En En común van los gastos y préstamos de los dos. De tu mes solo se descuenta lo que pones tú, no cada gasto de casa.'],['Si un mes es distinto','Toca el pago y cambia el importe solo para ese mes, o indica que ese mes no se cobra.'],['Bolsillo no mueve dinero','No está conectada a tu banco. Los números salen de lo que apuntáis.']].map(([title,text])=>`<div><h2>${title}</h2><p>${text}</p></div>`).join('')}</section>`;}
+function help(){return head('Cómo funciona','Lo justo para usar Bolsillo cada día.')+`<section class="panel help-list">${[['Tu mes va de nómina a nómina','Cuando cobres, pulsa Añadir ingreso y elige Mi nómina. Ese día empieza tu mes nuevo.'],['Lo que se repite, una sola vez','Alquiler, móvil, tarjeta o préstamos se añaden una vez en Pagos de cada mes. Se descuentan solos: no hace falta apuntarlos cuando te los cobran.'],['Lo del día a día, al momento','Apunta la compra, la gasolina o un café con Añadir gasto. Es lo único que tienes que hacer a menudo.'],['Te quedan','Es lo que has cobrado menos tus pagos, tus compras, lo que pones en la cuenta de casa y lo que ahorras. En Así va tu mes toca cada línea para ver el detalle o cambiarlo.'],['La cuenta de casa','En En común van los gastos y préstamos de los dos. De tu mes solo se descuenta lo que pones tú, no cada gasto de casa.'],['Si un mes es distinto','Toca el pago y cambia el importe solo para ese mes, o indica que ese mes no se cobra.'],['Bolsillo no mueve dinero','No está conectada a tu banco. Los números salen de lo que apuntáis.']].map(([title,text])=>`<div><h2>${title}</h2><p>${text}</p></div>`).join('')}</section>`;}
 const typeNames={variable:'Compra o gasto',fixed:'Gasto fijo',loan:'Préstamo',income:'Ingreso',saving:'Ahorro',shared:'Cuenta de casa',bill:'Pago de cada mes'};
 const moveFilters={all:['Todos',()=>true],spent:['Gastos',t=>['variable','fixed','loan','bill'].includes(t.type)],income:['Ingresos',t=>t.type==='income'],saving:['Ahorro',t=>t.type==='saving'],shared:['Cuenta de casa',t=>t.type==='shared']};
 function transactionRows(tx){return tx.length?tx.map(t=>row(t.name,`${new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short'}).format(new Date(t.date+'T12:00:00'))} · ${esc(t.type==='variable'?t.category:typeNames[t.type])}`,`<span class="${t.type==='income'?'positive':''}">${t.type==='income'?'+':'−'}${money(t.amount)}</span>`,t.type==='shared'?button('open-shared','Ver cuenta','text-button',`data-id="${esc(t.link)}"`):actions('move',t.id))).join(''):empty('Todavía no hay movimientos.','Registra el primero y empieza a ver adónde va tu dinero.','add-move','Añadir movimiento');}
@@ -57,6 +57,7 @@ function render(){
  let caption=$('#period-caption');if(!caption){caption=document.createElement('span');caption.id='period-caption';$('.month-control').append(caption);}caption.textContent=periodLabel(month,page==='shared'?sharedFeature.cycle:cycleOf(data));
  $('#page-title').textContent=pages.find(p=>p[0]===page)[1];
  const openDetails=renderedPage===page?Array.from($('#content').querySelectorAll('details')).map((d,i)=>d.open?{id:d.id,index:i}:null).filter(Boolean):[];
+ $('#quick-add').hidden=['home','shared'].includes(page);
  $('.month-control').hidden=['more','settings','help'].includes(page);
  const activePage=['home','shared','moves'].includes(page)?page:'more';
  $('#nav').innerHTML=pages.filter(([id])=>['home','shared','moves','more'].includes(id)).map(([id,label])=>`<button data-page="${id}" ${activePage===id?'aria-current="page"':''} aria-label="${label}">${icon(id)}<span>${label}</span></button>`).join('');

@@ -1,8 +1,8 @@
-import {euros,cents,localDate,planAt,summary} from './finance.js?v=19';
-import {cycleOf,monthName,periodKey,periodLabel,shiftMonth} from './period.js?v=19';
-import {savingsBalance,savingsForecast} from './saving-account.js?v=19';
-import {nextPeriod,sharedBalanceAt,simulatedContribution} from './planning.js?v=19';
-import {sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=19';
+import {euros,cents,localDate,planAt,summary} from './finance.js?v=20';
+import {cycleOf,monthName,periodKey,periodLabel,shiftMonth} from './period.js?v=20';
+import {savingsBalance,savingsForecast} from './saving-account.js?v=20';
+import {nextPeriod,sharedBalanceAt,simulatedContribution} from './planning.js?v=20';
+import {sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=20';
 export function nextPeriodHTML(result,day,{esc,money}){return `<p class="field-help">${esc(periodLabel(result.month,day))}. Es una previsión con tus importes habituales; los gastos variables futuros pueden cambiar.</p><div class="planning-figures"><div><small>Pagos y aportaciones comunes actuales</small><strong>${money(result.currentRecurring)}</strong></div><div><small>Próximo mes</small><strong>${money(result.futureRecurring)}</strong></div></div>${result.currentContributions!==result.futureContributions?`<p>Las aportaciones pasan de ${money(result.currentContributions)} a ${money(result.futureContributions)}.</p>`:''}${result.unknown?'<p class="field-help negative">Faltan importes por concretar. La previsión está incompleta.</p>':''}<h3>Qué cambia</h3>${result.changes.length?'<ul class="planning-changes">'+result.changes.map(c=>`<li><strong>${esc(c.name)}</strong><span>${c.before===null?'Sin importe':money(c.before)} → ${c.after===null?'Sin importe':money(c.after)}</span>${c.common?'<small>Cambio en la cuenta común; tu aportación habitual se mantiene salvo que la ajustes.</small>':''}</li>`).join('')+'</ul>':'<p class="field-help">No hay cambios conocidos en los pagos de cada mes.</p>'}`;}
 export function createPersonalPlanning({context,ui}){
  const {esc,money,button,field,dialog}=ui;
@@ -29,7 +29,7 @@ export function removeExtra(data,id,mode,month){
  else next.extraContributions=next.extraContributions.filter(e=>e.id!==id);
  return next;
 }
-export function extraContributionsHTML(data,month,{esc,money,button}){return `<section class="temporary-extras"><div class="section-heading"><h3>Aportaciones extra temporales</h3>${button('shared-extra-add','+ Añadir extra','text-button')}</div><p class="field-help">Para una compra fraccionada o un ingreso adicional durante unos meses, sin crear un préstamo.</p>${(data.extraContributions||[]).map(e=>{const active=e.start<=month&&e.end>=month,amount=Object.hasOwn(e.periodAmounts,month)?e.periodAmounts[month]:e.amount;return `<div class="contribution-plan-row"><span><strong>${esc(e.name)}</strong><small>${e.start===e.end?monthName(e.start):monthName(e.start)+' a '+monthName(e.end).toLowerCase()} · ${e.memberUids.length===2?'Entre los dos al 50 %':'Una persona'}</small><small>${active?'Este mes: '+money(amount):'Fuera del mes elegido'}</small></span>${button(active?'shared-extra-period':'shared-extra-edit','Cambiar o eliminar','text-button',`data-id="${esc(e.id)}"`)}</div>`;}).join('')}</section>`;}
+export function extraContributionsHTML(data,month,{esc,money,button}){return `<section class="temporary-extras">${data.extraContributions?.length?'<h3>Aportaciones extra temporales</h3>':''}${(data.extraContributions||[]).map(e=>{const active=e.start<=month&&e.end>=month,amount=Object.hasOwn(e.periodAmounts,month)?e.periodAmounts[month]:e.amount;return `<div class="contribution-plan-row"><span><strong>${esc(e.name)}</strong><small>${e.start===e.end?monthName(e.start):monthName(e.start)+' a '+monthName(e.end).toLowerCase()} · ${e.memberUids.length===2?'Entre los dos al 50 %':'Una persona'}</small><small>${active?'Este mes: '+money(amount):'Fuera del mes elegido'}</small></span>${button(active?'shared-extra-period':'shared-extra-edit','Cambiar o eliminar','text-button',`data-id="${esc(e.id)}"`)}</div>`;}).join('')}${button('shared-extra-add','+ Poner un extra unos meses','text-button')}</section>`;}
 export function createExtraContributionUI({context,ui}){
  const {esc,money,field,select,button,dialog}=ui;
  function action(action,id,month){const ctx=context(),data=ctx.data,item=data.extraContributions?.find(i=>i.id===id);
