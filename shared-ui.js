@@ -1,13 +1,13 @@
-import {applyHistoricalDate,bindHistoricalDate} from './shared-history-ui.js?v=12';
-import {createSharedPlanning,createExtraContributionUI} from './planning-ui.js?v=12';
-import {commonView} from './simple-shared.js?v=12';
-import {createPaymentUI} from './payment-ui.js?v=12';
-import {cycleDay,inPeriod,periodRange,periodLabel,periodKey} from './period.js?v=12';
-import {glyph,categories,shortDate} from './visuals.js?v=12';
-import {createAccountStore} from './account-store.js?v=12';
-import {blankShared,validateShared,sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=12';
-import {localDate,euros,cents} from './finance.js?v=12';
-import {friendlyError} from './auth-ui.js?v=12';
+import {applyHistoricalDate,bindHistoricalDate} from './shared-history-ui.js?v=13';
+import {createSharedPlanning,createExtraContributionUI} from './planning-ui.js?v=13';
+import {commonView} from './simple-shared.js?v=13';
+import {createPaymentUI} from './payment-ui.js?v=13';
+import {cycleDay,cycleOf,inPeriod,periodRange,periodLabel,periodKey,monthName,shiftMonth} from './period.js?v=13';
+import {glyph,categories,shortDate} from './visuals.js?v=13';
+import {createAccountStore} from './account-store.js?v=13';
+import {blankShared,validateShared,sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=13';
+import {localDate,euros,cents} from './finance.js?v=13';
+import {friendlyError} from './auth-ui.js?v=13';
 
 export function createSharedFeature({user,service,ui,onChange,personalContext}){
   const {esc,money,head,button,row,empty,field,select,amountField,dialog,confirmAction,toast,download}=ui;
@@ -43,20 +43,25 @@ export function createSharedFeature({user,service,ui,onChange,personalContext}){
   function editOpening(){const a=selected(),store=ledgers.get(a.id),state=store.state;dialog('Saldo inicial de la cuenta',field('opening','Saldo al comenzar el registro (€)',euros(state.data.openingBalance),'number','min="0" max="1000000000" step="0.01" required inputmode="decimal"')+field('startDate','Fecha inicial',state.data.startDate,'date',`required max="${localDate()}"`)+'<p class="field-help">Los movimientos se suman a este saldo. No introduzcas aquí el saldo actual si ya has registrado gastos y aportaciones.</p>',f=>{ensureOnline();const next=structuredClone(state.data);next.openingBalance=cents(f.get('opening'));next.startDate=f.get('startDate');if(next.startDate!==state.data.startDate&&next.transactions.some(t=>t.date<next.startDate))throw Error('La fecha inicial debe ser anterior o igual a todos los movimientos guardados.');return store.save(next,state.revision);});}
   function editMove(month,id,type='expense',category=''){
     const a=selected(),store=ledgers.get(a.id),state=store.state;
-    const item=state.data.transactions.find(t=>t.id===id)||{type,amount:0,date:inPeriod(localDate(),month,cycleDay(state.data))?localDate():periodRange(month,cycleDay(state.data)).start,contributorUid:user.uid,category,name:category};
+    const item=state.data.transactions.find(t=>t.id===id)||{type,amount:0,date:localDate()<periodRange(month,cycleDay(state.data)).end?localDate():periodRange(month,cycleDay(state.data)).start,contributorUid:user.uid,category,name:category};
     const originalCommitment=state.data.commitments?.find(i=>i.id===item.commitmentId),canLink=!originalCommitment||['fixed','variable'].includes(originalCommitment.kind);
     const title=item.type==='contribution'?'Aportar dinero':item.type==='income'?'Anotar un ingreso':'Añadir gasto común';
     dialog(item.id?'Editar movimiento':title,field('shared-amount','Importe (€)',item.amount?euros(item.amount):'','number','min="0.01" max="1000000000" step="0.01" required inputmode="decimal" class="amount-input"')+'<div id="shared-recurring-fields"></div><div id="shared-move-extra"></div>'+field('shared-concept','Concepto (opcional)',item.name||'','text','maxlength="200" placeholder="Por ejemplo, compra del supermercado"')+'<details class="form-options"><summary>Fecha y más opciones</summary>'+field('shared-date','Fecha',item.date,'date',`required max="${localDate()}"`)+select('shared-type','Tipo de movimiento',[['expense','Gasto común'],['contribution','Aportación'],['income','Devolución u otro ingreso']],item.type)+'<div id="history-balance-fields"></div></details>'+(item.id?button('shared-delete-move','Eliminar movimiento','text-button danger',`data-id="${esc(item.id)}"`):''),f=>{
       ensureOnline();const next=structuredClone(state.data),type=f.get('shared-type'),cat=f.get('shared-category')||'';
       const entry={...item,id:item.id||crypto.randomUUID(),type,name:f.get('shared-concept').trim()||(type==='contribution'?'Aportación':type==='income'?'Devolución':cat||'Gasto común'),amount:cents(f.get('shared-amount')),date:f.get('shared-date'),category:type==='expense'?cat:'',contributorUid:type==='contribution'?f.get('shared-contributor'):'',recordedBy:item.recordedBy||user.uid};
       const chosen=f.get('shared-recurring');if(chosen!==null){if(chosen){const target=next.commitments.find(i=>i.id===chosen),key=periodKey(entry.date,cycleDay(next));if(type!=='expense'||!target||target.start>key||target.end&&target.end<key)throw Error('El gasto recurrente no está activo en esa fecha.');entry.commitmentId=chosen;if(item.reconcile||chosen!==item.commitmentId)entry.reconcile=true;if(!f.get('shared-concept').trim())entry.name=target.name;}else {delete entry.commitmentId;delete entry.reconcile;entry.principal=0;}}
+      if(type==='contribution')entry.period=f.get('shared-period')||periodKey(entry.date,cycleDay(next));else delete entry.period;
       if(type==='contribution'&&!a.memberUids.includes(entry.contributorUid))throw Error('Selecciona una de las personas de esta cuenta.');
       if(entry.commitmentId){if(type!=='expense')throw Error('Un pago de recibo no puede cambiar a ingreso.');const loan=next.commitments?.find(i=>i.id===item.commitmentId);const balance=(loan?.balance||0)-next.transactions.filter(t=>t.id!==item.id&&t.commitmentId===item.commitmentId).reduce((sum,t)=>sum+(t.principal||0),0);entry.principal=entry.amount===item.amount?(item.principal||0):loan?.kind==='loan'?Math.max(0,Math.min(balance,entry.amount-Math.round(balance*(loan.rate||0)/1200))):0;}
       applyHistoricalDate(entry,next,f);if(entry.includedInOpeningBalance&&entry.date<next.startDate&&next.commitments?.find(i=>i.id===entry.commitmentId)?.kind==='loan')entry.principal=0;
       const index=next.transactions.findIndex(t=>t.id===entry.id);index<0?next.transactions.push(entry):next.transactions[index]=entry;return store.save(next,state.revision);
     });
     function extras(){const type=document.querySelector('[name="shared-type"]').value;document.querySelector('#shared-recurring-fields').innerHTML=type==='expense'&&canLink&&(state.data.commitments||[]).some(i=>['fixed','variable'].includes(i.kind))?select('shared-recurring','¿Corresponde a un gasto recurrente?',[['','Gasto nuevo (no recurrente)'],...state.data.commitments.filter(i=>['fixed','variable'].includes(i.kind)).map(i=>[i.id,i.name])],item.commitmentId||'')+'<p class="field-help">El total real sustituye a la previsión solo en el periodo de la compra.</p>':'';document.querySelector('#shared-move-extra').innerHTML=type==='contribution'?select('shared-contributor','¿Quién aporta?',a.memberUids.map(uid=>[uid,uid===user.uid?'Yo':a.memberEmails[uid].split('@')[0]]),item.contributorUid||user.uid):type==='expense'?'<label>Categoría</label><div class="form-categories">'+categories.map(([name,icon])=>`<button type="button" data-action="shared-category" data-category="${esc(name)}" aria-pressed="${(item.category||category)===name}">${glyph(icon)}<span>${name}</span></button>`).join('')+'</div><input type="hidden" name="shared-category" value="'+esc(item.category||category)+'">':'';}
-    extras();document.querySelector('[name="shared-type"]').onchange=extras;bindHistoricalDate({data:state.data,ui,dateName:'shared-date',typeName:'shared-type',existing:item});
+    // Quien transfiere el mismo día que cobra puede estar pagando ya el periodo siguiente.
+    let chosenPeriod=item.period||'';
+    function periods(){const box=document.querySelector('#shared-period-box');if(!box)return;const date=document.querySelector('[name="shared-date"]').value;if(!date)return;const base=periodKey(date,cycleDay(state.data)),mine=document.querySelector('[name="shared-contributor"]').value===user.uid,own=mine?periodKey(date,cycleOf(personalContext().data)):base,keys=[shiftMonth(base,-1),base,shiftMonth(base,1)],value=keys.includes(chosenPeriod)?chosenPeriod:!item.id&&keys.includes(own)?own:base;box.innerHTML=select('shared-period','¿Para qué mes es?',keys.map(key=>[key,monthName(key)]),value);box.querySelector('select').onchange=e=>{chosenPeriod=e.target.value;};}
+    const refresh=()=>{extras();if(document.querySelector('[name="shared-type"]').value==='contribution'){document.querySelector('#shared-move-extra').insertAdjacentHTML('beforeend','<div id="shared-period-box"></div>');periods();document.querySelector('[name="shared-contributor"]').addEventListener('change',periods);}};
+    refresh();document.querySelector('[name="shared-type"]').onchange=refresh;document.querySelector('[name="shared-date"]').addEventListener('change',periods);bindHistoricalDate({data:state.data,ui,dateName:'shared-date',typeName:'shared-type',existing:item});
   }
 
   function editContribution(month,uid=user.uid,habitual=false){const a=selected(),store=ledgers.get(a.id),state=store.state,plan=contributionPlan(state.data,uid,month),who=uid===user.uid?'Tu aportación':a.memberEmails[uid]?.split('@')[0]||'Aportación';if(!a.memberUids.includes(uid))return;const regular=habitual||!plan||Boolean(plan.end&&plan.end<month);

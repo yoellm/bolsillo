@@ -15,7 +15,7 @@ La cuenta compartida admite dos miembros con invitación al correo verificado. S
 
 La pareja pide una interfaz más sencilla y visual: cuatro destinos, acciones claras y categorías con iconos. Las herramientas avanzadas son secundarias; el registro rápido de gasto común necesita solo importe y, opcionalmente, categoría/concepto.
 
-El periodo por defecto comienza el día 26 y termina el 25 siguiente. La clave mensual identifica el mes en el que termina el periodo: noviembre 26 y diciembre 10 pertenecen a diciembre. Se puede ajustar el día habitual entre 1 y 28, por persona y por cuenta común. Las fechas originales nunca cambian. No se detecta el cobro bancario ni se mueve automáticamente el periodo cuando el día real varía: se ajusta el día configurado.
+El periodo personal va desde el día en que se cobra la nómina hasta el día antes de la siguiente. El usuario marca qué ingreso es su nómina; si se retrasa, el periodo sigue abierto hasta 14 días después del día habitual. Sin nómina marcada se usa el día habitual (26 por defecto, entre 1 y 28). La cuenta común mantiene un día fijo. Las fechas originales nunca cambian y no se detecta el cobro bancario.
 
 La tarjeta se gestiona solo mediante el recibo mensual, no compra por compra, según elección del usuario. Hay recibos fijos, recibos variables con importe pendiente o estimación y préstamos de la cuenta común. Un recibo desconocido se conserva como desconocido, no como cero; el pago real sustituye a su reserva. El capital de préstamos comunes solo disminuye al registrar la parte de capital pagada.
 

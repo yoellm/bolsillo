@@ -27,7 +27,7 @@ Abre http://localhost:4174. En PowerShell con scripts bloqueados utiliza `npm.cm
 - Datos privados por usuario, sincronización entre dispositivos y detección de conflictos al editar.
 - Cuenta compartida para dos personas: saldo inicial, invitación por correo, aportaciones de cada uno, gastos y devoluciones. Saldo acumulado sin presupuestos por categoría.
 - Interfaz cotidiana con cuatro apartados y registro rápido por iconos: comida, luz, agua, móvil y alquiler. Opciones avanzadas en Más y secciones desplegables.
-- Periodos de nómina del 26 al 25 por defecto, con día inicial configurable. La cabecera muestra las fechas reales del intervalo.
+- Periodos de nómina a nómina, con el día real de cada cobro. La cabecera muestra las fechas reales del intervalo.
 - Recibos variables, tarjeta de crédito como recibo mensual y préstamos comunes, con importes desconocidos o estimados y pagos reales sin duplicados.
 - Sugerencia orientativa de ahorro que deja gasto habitual hasta el siguiente cobro previsto y colchón configurable.
 - Instalación móvil. Con la app abierta, lectura de lo cargado si se pierde la conexión; guardar requiere conexión.
@@ -38,9 +38,11 @@ Todos los importes internos son céntimos enteros. El resumen personal es una **
 
 ### El periodo de nómina
 
-Por defecto, el ciclo va del día 26 al 25 siguiente. La clave `2026-12` abarca 26/11/2026–25/12/2026: los gastos de noviembre y diciembre se agrupan si corresponden a esa nómina. El 26/12 pertenece ya a `2027-01`. Se conserva la fecha original de cada movimiento.
+El periodo personal empieza el día en que se cobra la nómina y termina el día antes de la siguiente. Al añadir un ingreso se indica si es la nómina; el movimiento guarda en `payroll` el periodo que abre (el de inicio habitual más cercano). Ejemplo: cobros el 28/12 y el 29/01 → `2027-01` abarca 28/12–28/01. Corregir la fecha del movimiento o desmarcarlo recalcula el periodo; las pagas extra se guardan como «Otro ingreso» y no abren ninguno.
 
-En Más → Mi nómina se cambia el día habitual (1–28) y el colchón para el cálculo de ahorro. La cuenta común tiene su propia opción Fechas de nómina y colchón. Día 1 equivale al mes natural. La selección mensual nativa identifica el mes de fin del ciclo, y debajo se muestran sus fechas. Si el salario real llega un día distinto, se ajusta el día configurado; no se detecta automáticamente el cobro bancario ni se guardan límites diferentes por cada nómina histórica. Cambiar el día reagrupa el historial por el nuevo intervalo, sin alterar sus fechas.
+El día habitual (26 por defecto, 1–28, en Más → Mi nómina) solo estima el próximo cobro y se usa en los periodos sin nómina marcada. Si la siguiente nómina se retrasa, el periodo sigue abierto hasta 14 días después del día habitual; pasado ese margen se aplica el día habitual. En Mi nómina se pueden marcar cobros anteriores (los 12 últimos ingresos): los meses sin marcar conservan sus fechas.
+
+La cuenta común mantiene un día fijo (Fechas de nómina y colchón), porque cada persona puede cobrar un día distinto. Las aportaciones se asignan por periodo y no por fecha: `period` permite que una transferencia hecha el día del cobro cuente para el mes siguiente, y se descuenta una sola vez del disponible personal. Un cargo bancario que se registra a mano en un recibo personal sigue contando por su fecha.
 
 Los ingresos del resumen son el mayor entre el ingreso previsto y los ingresos registrados ese mes. Si cobras menos de lo previsto, ajusta el plan. Cada fijo o préstamo reserva el mayor entre su cuota prevista y los pagos vinculados del mes. Los pagos parciales mantienen la reserva pendiente y los excesos aumentan el coste. Las cuotas ya liquidadas dejan de reservarse el mes siguiente; los días 29–31 deben interpretarse como fin de mes cuando no existan.
 
@@ -58,7 +60,7 @@ En Recibos y tarjeta (personal) o Recibos, tarjeta y préstamos (común) se aña
 
 La tarjeta se registra solo como recibo mensual. No introduzcas además cada compra de esa tarjeta como salida de la misma cuenta: eso duplicaría el gasto. Las compras que se registran normalmente son salidas efectivas de la cuenta.
 
-Los préstamos comunes se crean como tipo Préstamo y sus cuotas salen del saldo común. El total pendiente declarado se puede corregir con el saldo real del banco. Los cargos bancarios vinculados son opcionales; no es necesario marcar cada cuota como pagada. Los préstamos personales anteriores siguen en Más → Préstamos. Si un pago tiene historial no se borra su definición: se puede dejar de prever a partir del periodo siguiente para conservar los vínculos históricos. No se modelan comisiones, revolving, pagos a plazos de tarjeta ni liquidación detallada compra por compra.
+Los préstamos comunes se crean como tipo Préstamo y sus cuotas salen del saldo común. El total pendiente declarado se puede corregir con el saldo real del banco. Los cargos bancarios vinculados son opcionales; no es necesario marcar cada cuota como pagada. Los préstamos personales están en Más → Pagos de cada mes. Si un pago tiene historial no se borra su definición: se puede dejar de prever a partir del periodo siguiente para conservar los vínculos históricos. No se modelan comisiones, revolving, pagos a plazos de tarjeta ni liquidación detallada compra por compra.
 
 ### Recomendación de ahorro
 
@@ -84,7 +86,7 @@ Cada guardado es una transacción con revisión esperada; si otro dispositivo ca
 
 La conexión usa long polling de Firestore para soportar redes que retienen respuestas en streaming. Cada fase inicial (sesión o primera lectura) tiene un límite de espera de 12 segundos: si no responde, se muestra un error con Reintentar y Salir y volver a entrar, sin dar por vacíos los datos ni guardarlos encima. Reintentar renueva el token de sesión, cancela suscripciones anteriores y descarta intentos obsoletos. La respuesta tardía de una lectura válida puede recuperar la vista automáticamente.
 
-Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 12.
+Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 13.
 
 ## Publicar en otro repositorio de GitHub
 
@@ -111,6 +113,8 @@ Las pruebas Node cubren el motor financiero y el estado de cuentas. Para las reg
 
 `npm run test:browser` requiere el servidor local, Auth Emulator en 9099, Firestore Emulator en 8080, Playwright y Edge instalados. Admite `PLAYWRIGHT_MODULE` y `BROWSER_CHANNEL`. Intercepta únicamente el módulo cliente en el navegador de pruebas para conectar el SDK real a emuladores; bloquea las APIs de producción. Comprueba registro/verificación, recuperación, 320/390/768/1440 px, operaciones financieras, copia/restauración, sincronización de dos dispositivos, conflictos, desconexión y cambio de Alice a Bob sin mezclar datos. Las capturas quedan en test-results, excluido del repositorio.
 
+`npm run test:browser:payday` comprueba con fecha simulada adelantos, retrasos, pagas extra y correcciones de nómina; solo necesita el servidor local. Con `BOLSILLO_MEMORY=1`, las pruebas browser, payroll, recurring, planning e history usan datos en memoria (`tests/helpers/memory-client.js`) y tampoco necesitan emuladores.
+
 `npm run test:browser:shared` comprueba en dos sesiones la creación e invitación a una cuenta común, cancelación y aceptación, aportaciones desiguales, pagos sin presupuestos, devoluciones, saldo arrastrado, edición/borrado, cálculo personal sin duplicados, conflictos y modo desconectado. Se ejecuta con el mismo servidor y emuladores.
 
 `node tests/browser-connection.cjs` simula un SDK bloqueado y una lectura sin respuesta; comprueba el límite de espera, el reintento, la salida de sesión y las capturas móvil/escritorio. No requiere emuladores. Para diagnosticar la incidencia de conexión también se ha comprobado el acceso a la web real con una cuenta temporal, eliminada al terminar y sin crear movimientos financieros.
@@ -126,7 +130,7 @@ Mi mes y En común muestran Gasto del periodo, con el detalle Ya registrado y Re
 
 En común → Mi aportación permite definir una aportación recurrente para cada persona, con importe habitual, inicio y fin opcional. Se incluyen automáticamente como entrada común y salida de esa persona. Cada periodo permite reducirla, dejarla a cero o recuperar el habitual. Cambiar el habitual crea una versión desde el periodo seleccionado, conservando el pasado. Las aportaciones manuales de esa persona en ese periodo sustituyen hasta su importe previsto; los excesos se suman como entrada adicional. No se realizan transferencias reales.
 
-En Más → Presupuesto → Gastos fijos, Solo este periodo permite ajustar una compra puntual al mes de nómina seleccionado. La lista muestra el importe de ese periodo y, cuando hay un ajuste, el habitual como referencia. Editar habitual cambia la definición recurrente.
+En Más → Pagos de cada mes hay una sola lista con gastos fijos, recibos, tarjeta y préstamos personales. Tocar uno ajusta solo ese periodo o cambia su importe habitual; Fuera de este periodo muestra los que han terminado o aún no empiezan. Los gastos fijos y préstamos creados con versiones anteriores se conservan en `fixed` y `loans`; los nuevos se guardan en `commitments`.
 
 
 ### Préstamos comunes con aportaciones extra
@@ -148,7 +152,7 @@ Al añadir un gasto, selecciona el recurrente al que corresponde (personal o com
 
 ### Previsión, simulación y comprobación
 
-En Mi mes, Qué cambia en mi próxima nómina muestra pagos que terminan y cambios conocidos, incluyendo las cuentas comunes accesibles, sin suponer futuros ingresos no registrados. En En común, Próximo periodo ofrece la previsión de esa cuenta. Simular mi aportación calcula el efecto personal y común sobre una copia: solo Aplicar solo este periodo guarda el cambio, con control de conflictos habitual. Los extras se mantienen aparte y las transferencias ya registradas se conservan.
+En Mi mes → Pagos de cada mes, Qué cambia en mi próxima nómina muestra pagos que terminan y cambios conocidos, incluyendo las cuentas comunes accesibles, sin suponer futuros ingresos no registrados. En En común, Próximo periodo ofrece la previsión de esa cuenta. Simular mi aportación calcula el efecto personal y común sobre una copia: solo Aplicar solo este periodo guarda el cambio, con control de conflictos habitual. Los extras se mantienen aparte y las transferencias ya registradas se conservan.
 
 Comprobar saldo con el banco compara el saldo introducido con el plan hasta esa fecha, incluyendo solo los cargos y aportaciones previstos que ya vencen. Se guarda la última comprobación; no se sustituye el saldo inicial ni se generan ajustes ficticios. Los recibos sin importe hacen que la comparación sea incompleta.
 
@@ -162,4 +166,4 @@ La recomendación de ahorro personal puede esperar si falta historial de gasto v
 Cuando el service worker recibe una versión nueva, la app muestra Actualizar. La recarga es explícita y exige guardar o cerrar el formulario abierto. Se comprueban actualizaciones al abrir la app y al volver a ella, evitando reutilizar una copia HTTP antigua del worker.
 
 
-Mi mes muestra Tus transferencias a cuentas comunes con todas las salidas del periodo, además de los cinco últimos movimientos. Se distinguen aportación habitual, extras temporales, extras para préstamos y transferencias registradas. Cada fila lleva a su cuenta común. Es un desglose de lo ya descontado, sin generar otro gasto; Prevista indica un plan de la app, no una transferencia bancaria ejecutada.
+Mi mes muestra lo que queda, cuánto supone al día hasta el próximo cobro previsto, y los últimos movimientos. De dónde sale este número, Pagos de cada mes, Transferencias a cuentas comunes y Ahorro se despliegan al tocarlos. Las transferencias distinguen aportación habitual, extras y registradas; Prevista indica un plan de la app, no una transferencia ejecutada.

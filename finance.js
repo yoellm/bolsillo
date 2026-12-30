@@ -6,8 +6,8 @@ export function blank() { return {version:1,cycleDay:26,safetyBuffer:10000,commi
 export function planAt(data, month) { const key = Object.keys(data.plans).filter(k=>k<=month).sort().at(-1); return key ? data.plans[key] : {income:0,saving:0,budgets:{}}; }
 export function active(item, month) { return item.start<=month && (!item.end || item.end>=month); }
 export function remaining(loan, transactions, month='9999-12') { return Math.max(0,loan.balance-transactions.filter(t=>t.type==='loan'&&t.link===loan.id&&monthOf(t.date)<=month).reduce((s,t)=>s+(t.principal||0),0)); }
-export function summary(data, month, contributions=[]) {
-  const day=cycleDay(data),plan=planAt(data,month),tx=[...data.transactions,...contributions].filter(t=>inPeriod(t.date,month,day));
+export function summary(data, month, contributions=[], today) {
+  const day=cycleOf(data,today),plan=planAt(data,month),tx=[...data.transactions,...contributions].filter(t=>t.period?t.period===month:inPeriod(t.date,month,day));
   const actualIncome=tx.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
   const income=Math.max(plan.income,actualIncome);
   const forPeriod=i=>({...i,amount:Object.hasOwn(i.periodAmounts||{},month)?i.periodAmounts[month]:i.amount});
@@ -56,6 +56,7 @@ export function validate(data) {
       }
     }
   }
+  if(data.transactions.some(t=>t.payroll!==undefined&&(t.type!=='income'||!month(t.payroll)))||!payrollsInOrder(data.transactions))fail();
   for(const t of data.transactions) {
     const table={fixed:'fixed',loan:'loans',saving:'goals',bill:'commitments'}[t.type];
     if(table&&!(t.type==='saving'&&!t.link)&&!data[table].some(i=>i.id===t.link))fail();
@@ -65,6 +66,6 @@ export function validate(data) {
   validatePayments(data.commitments||[],data.transactions);
   return data;
 }
-import {cycleDay,inPeriod,periodRange} from './period.js?v=12';
-import {validatePayments,pendingPayments} from './payments.js?v=12';
-import {savingAccountPlan,validateSavingsAccount} from './saving-account.js?v=12';
+import {cycleOf,inPeriod,payrollsInOrder,periodRange} from './period.js?v=13';
+import {validatePayments,pendingPayments} from './payments.js?v=13';
+import {savingAccountPlan,validateSavingsAccount} from './saving-account.js?v=13';
