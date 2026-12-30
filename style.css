@@ -104,3 +104,4 @@ button.movement-line{width:100%;text-align:left;color:inherit;cursor:pointer;fon
 .kind-choices{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:18px}.kind-choices button{min-height:46px;padding:8px 4px;font-size:13px;border-radius:9px;background:#e9eee7;color:var(--ink)}.kind-choices button[aria-pressed=true]{background:var(--green);color:#fff}.kind-select{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0}.pending-strip+.pending-strip{margin-top:8px}label[hidden]{display:none!important}
 .cash-actions{flex-wrap:wrap}.cash-actions .wide-action{flex:1 0 100%;grid-column:1/-1}.month-detail .payments-section>.section-heading{display:none}
 @media(min-width:601px){.cash-actions .wide-action{flex:0 0 auto}}
+.shortfall-note{margin:14px 2px 0;font-size:13px;line-height:1.55;color:#6b4a0c}.shortfall-note+.month-card{margin-top:20px}

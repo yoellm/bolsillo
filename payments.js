@@ -1,4 +1,4 @@
-import {dueDate,inPeriod,periodKey,periodRange,shiftMonth} from './period.js?v=23';
+import {dueDate,inPeriod,periodKey,periodRange,shiftMonth} from './period.js?v=24';
 export const paymentKinds={fixed:'Recibo fijo',variable:'Recibo variable',card:'Tarjeta de crédito',loan:'Préstamo'};
 export const fundingPlan=(item,month)=>(item.fundingPlans||[]).filter(p=>p.start<=month).sort((a,b)=>a.start.localeCompare(b.start)).at(-1);
 // Quién paga la cuota. Al cambiarlo vale desde la primera cuota, o solo desde un mes si se pide.

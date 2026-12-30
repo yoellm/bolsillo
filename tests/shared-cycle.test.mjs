@@ -27,3 +27,9 @@ test('solo se comparten los días de cobro propios, sin importes ni ingresos sue
  const d={...blankShared(),startDate:'2026-12-20',payrolls:[{uid:'b',date:'2026-12-22'}]},personal={transactions:[{type:'income',payroll:'2027-01',date:'2026-12-28',amount:185000,name:'Nómina'},{type:'income',date:'2026-12-29',amount:5000},{type:'income',payroll:'2026-06',date:'2026-05-28',amount:1}]};
  const next=sharePayrolls(d,'a',personal);assert.deepEqual(next.payrolls,[{uid:'b',date:'2026-12-22'},{uid:'a',date:'2026-12-28'}]);assert.equal(sharePayrolls(next,'a',personal),null);assert.deepEqual(sharePayrolls(next,'a',{transactions:[]}).payrolls,[{uid:'b',date:'2026-12-22'}]);
 });
+test('al sumar lo que sobró no se arrastra dinero que falta por apuntar',()=>{
+ const d={...blankShared(),startDate:'2026-11-26',openingBalance:0,transactions:[tx('viejo','expense',20000,'2026-12-10'),tx('p','contribution',70000,'2026-12-27'),tx('g','expense',50000,'2027-01-02')]};
+ const jan=sharedSummary(d,'2027-01');assert.equal(jan.startBalance,0);assert.equal(jan.shortfall,20000);assert.equal(jan.available,20000);assert.equal(sharedSummary(d,'2026-12').available,-20000);
+ const feb=sharedSummary(d,'2027-02');assert.equal(feb.startBalance,20000);assert.equal(feb.shortfall,0);
+ const fixed={...d,transactions:[...d.transactions,tx('q','contribution',25000,'2026-12-01')]};assert.equal(sharedSummary(fixed,'2027-01').startBalance,5000);assert.equal(sharedSummary(fixed,'2027-01').shortfall,0);
+});

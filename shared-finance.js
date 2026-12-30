@@ -1,6 +1,6 @@
-import {localDate,monthOf} from './finance.js?v=23';
-import {cycleOf,inPeriod,periodRange,periodKey,shiftMonth,dueDate} from './period.js?v=23';
-import {validatePayments,pendingPayments,fundingPlan} from './payments.js?v=23';
+import {localDate,monthOf} from './finance.js?v=24';
+import {cycleOf,inPeriod,periodRange,periodKey,shiftMonth,dueDate} from './period.js?v=24';
+import {validatePayments,pendingPayments,fundingPlan} from './payments.js?v=24';
 export const blankShared=()=>({version:1,cycleDay:26,safetyBuffer:10000,commitments:[],contributionPlans:[],openingBalance:0,startDate:localDate(),transactions:[]});
 // Una aportación puede hacerse unos días antes de que empiece el mes al que corresponde.
 const belongs=(t,month,day)=>t.period?t.period===month:inPeriod(t.date,month,day);
@@ -75,22 +75,25 @@ export function sharedSummary(data,month){
   const day=cycleOf(data),range=periodRange(month,day),started=range.end>data.startDate,tx=[...data.transactions.filter(t=>belongs(t,month,day)),...scheduledContributions(data,month)];
   const signed=t=>t.type==='expense'?-t.amount:t.amount;
   const affectsBalance=t=>!(t.date<data.startDate&&t.includedInOpeningBalance);
-  const before=data.transactions.filter(t=>(t.period?t.period<month:t.date<range.start)&&affectsBalance(t)).reduce((s,t)=>s+signed(t),0);
   const contributions=tx.filter(t=>t.type==='contribution').reduce((s,t)=>s+t.amount,0);
   const income=tx.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
   const expenses=tx.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
-  // Si la cuenta se vacía cada mes, lo que sobró o faltó antes no pasa al siguiente.
-  const fresh=Boolean(data.resetMonthly)&&periodKey(data.startDate,day)<month;
-  let automaticBefore=0,unresolvedBefore=0;
-  // Carry the plan forward without writing fictitious bank transactions.
-  if(started&&!fresh&&((data.commitments||[]).length||(data.contributionPlans||[]).length||(data.extraContributions||[]).length))for(let key=periodKey(data.startDate,day);key<month;key=shiftMonth(key,1)){
-    const pending=pendingPayments(data.commitments||[],data.transactions,key,day);
-    automaticBefore+=scheduledContributions(data,key).reduce((sum,t)=>sum+t.amount,0)-pending.known;
-    unresolvedBefore+=pending.unknown;
+  // Si la cuenta se vacía cada mes, lo que sobró antes no pasa al siguiente.
+  const firstMonth=periodKey(data.startDate,day),fresh=Boolean(data.resetMonthly)&&firstMonth<month;
+  let carried=0,shortfall=0,unresolvedBefore=0;
+  if(started&&!fresh){
+    const base=firstMonth<month?firstMonth:month,baseStart=periodRange(base,day).start,sum=list=>list.filter(affectsBalance).reduce((total,t)=>total+signed(t),0);
+    carried=data.openingBalance+sum(data.transactions.filter(t=>t.period?t.period<base:t.date<baseStart));
+    // Solo pasa al mes siguiente lo que sobra. Si faltó dinero, es que hay aportaciones sin apuntar: se avisa, no se resta.
+    for(let key=base;key<month;key=shiftMonth(key,1)){
+      const pending=pendingPayments(data.commitments||[],data.transactions,key,day);
+      carried+=sum(data.transactions.filter(t=>belongs(t,key,day)))+scheduledContributions(data,key).reduce((total,t)=>total+t.amount,0)-pending.known;
+      unresolvedBefore+=pending.unknown;shortfall=Math.max(0,-carried);carried=Math.max(0,carried);
+    }
   }
-  const startBalance=started&&!fresh?data.openingBalance+before+automaticBefore:0;
+  const startBalance=carried;
   const pending=started?pendingPayments(data.commitments||[],data.transactions,month,day):{rows:[],known:0,unknown:0},balance=started?startBalance+tx.filter(affectsBalance).reduce((sum,t)=>sum+signed(t),0):0;
-  return {started,startBalance,contributions,income,expenses,periodSpending:expenses+pending.known,balance,tx,pending,unresolvedBefore,available:started?balance-pending.known:0};
+  return {started,shortfall,startBalance,contributions,income,expenses,periodSpending:expenses+pending.known,balance,tx,pending,unresolvedBefore,available:started?balance-pending.known:0};
 }
 export function personalContributions(ledgers,uid,month){
   return ledgers.flatMap(({id,name,data})=>[...data.transactions,...(month?scheduledContributions(data,month):[])].filter(t=>t.type==='contribution'&&t.contributorUid===uid).map(t=>({id:`shared:${id}:${t.id}`,type:'shared',amount:t.amount,date:t.date,period:t.period||periodKey(t.date,cycleOf(data)),name:`${t.fundingLoanId||t.extraContributionId?t.name:t.automatic?'Aportación mensual':t.name||'Aportación'} · ${name}`,category:'Cuenta compartida',link:id,principal:0,automatic:Boolean(t.automatic),contributionKind:t.fundingLoanId?'loan-extra':t.extraContributionId?'temporary-extra':t.automatic?'regular':'recorded'})));

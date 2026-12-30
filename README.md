@@ -87,7 +87,7 @@ Cada guardado es una transacción con revisión esperada; si otro dispositivo ca
 
 La conexión usa long polling de Firestore para soportar redes que retienen respuestas en streaming. Cada fase inicial (sesión o primera lectura) tiene un límite de espera de 12 segundos: si no responde, se muestra un error con Reintentar y Salir y volver a entrar, sin dar por vacíos los datos ni guardarlos encima. Reintentar renueva el token de sesión, cancela suscripciones anteriores y descarta intentos obsoletos. La respuesta tardía de una lectura válida puede recuperar la vista automáticamente.
 
-Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 23.
+Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 24.
 
 ## Publicar en otro repositorio de GitHub
 
@@ -159,7 +159,7 @@ Los préstamos personales antiguos de `loans` se leen como pagos de `commitments
 
 En En común → Ajustes de la cuenta → Cuándo empieza el mes se elige entre un día fijo y la primera nómina de los dos (`startWithPayroll`). En ese caso cada persona publica en `payrolls` solo su identificador y el día en que cobra, nunca el importe; manda la fecha más temprana de cada mes. La app lo actualiza al abrirse y al registrar una nómina (`syncPayrolls`).
 
-Con `resetMonthly`, cada mes empieza a 0 y no arrastra lo que sobró o faltó. El saldo inicial admite cualquier fecha pasada: los movimientos anteriores quedan como historial y los posteriores vuelven a contar (`moveOpening`).
+Con `resetMonthly`, cada mes empieza a 0. Sin él, pasa al mes siguiente solo lo que sobró; si los gastos superan lo apuntado, la diferencia (`shortfall`) se avisa y no se resta. El saldo inicial admite cualquier fecha pasada: los movimientos anteriores quedan como historial y los posteriores vuelven a contar (`moveOpening`).
 
 ### Cuenta de ahorro personal
 
