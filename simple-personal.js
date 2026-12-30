@@ -1,9 +1,9 @@
-import {glyph,categoryIcon,shortDate} from './visuals.js?v=25';
-import {cycleOf,daysBetween,inPeriod,isOpen,periodLabel,periodRange,shiftMonth,usualStart} from './period.js?v=25';
-import {localDate} from './finance.js?v=25';
-import {savingAdvice} from './saving-advice.js?v=25';
-import {sharedSummary} from './shared-finance.js?v=25';
-import {adviceView,askAmounts,monthLine,setupGuide} from './simple-shared.js?v=25';
+import {glyph,categoryIcon,shortDate} from './visuals.js?v=26';
+import {cycleOf,daysBetween,inPeriod,isOpen,periodLabel,periodRange,shiftMonth,usualStart} from './period.js?v=26';
+import {localDate} from './finance.js?v=26';
+import {savingAdvice} from './saving-advice.js?v=26';
+import {sharedSummary} from './shared-finance.js?v=26';
+import {adviceView,askAmounts,monthLine,setupGuide} from './simple-shared.js?v=26';
 export function personalView({data,month,summary:s,ready,shared,ui,paymentView}){
  const {head,money,button,esc,row,empty}=ui;
  const common=(shared?.sharedStatus||[]).map(a=>{const s=sharedSummary(a.data,month),advice=savingAdvice({funds:s.available,unknown:s.pending.unknown+s.unresolvedBefore,transactions:a.data.transactions,month,day:cycleOf(a.data),today:localDate(),buffer:a.data.safetyBuffer??10000,expenseType:t=>t.type==='expense'&&!t.commitmentId});return {...s,advice};});
