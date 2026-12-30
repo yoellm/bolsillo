@@ -1,14 +1,14 @@
-import {watchClientUpdates} from './client-update.js?v=15';
-import {createPersonalPlanning} from './planning-ui.js?v=15';
-import {personalView} from './simple-personal.js?v=15';
-import {createPaymentUI} from './payment-ui.js?v=15';
-import {glyph,categories,categoryIcon} from './visuals.js?v=15';
-import {cycleDay,cycleOf,periodKey,periodRange,periodLabel,inPeriod,monthName,usualStart,payrollMonth,applyPayroll} from './period.js?v=15';
-import {blank,cents,euros,localDate,planAt,summary,active,remaining,validate} from './finance.js?v=15';
-import {upgradeLoans} from './payments.js?v=15';
-import {createAccountStore} from './account-store.js?v=15';
-import {createAuthUI,friendlyError} from './auth-ui.js?v=15';
-import {createSharedFeature} from './shared-ui.js?v=15';
+import {watchClientUpdates} from './client-update.js?v=16';
+import {createPersonalPlanning} from './planning-ui.js?v=16';
+import {personalView} from './simple-personal.js?v=16';
+import {createPaymentUI} from './payment-ui.js?v=16';
+import {glyph,categories,categoryIcon} from './visuals.js?v=16';
+import {cycleDay,cycleOf,periodKey,periodRange,periodLabel,inPeriod,monthName,usualStart,payrollMonth,applyPayroll} from './period.js?v=16';
+import {blank,cents,euros,localDate,planAt,summary,active,remaining,validate} from './finance.js?v=16';
+import {loanPrincipal,upgradeLoans} from './payments.js?v=16';
+import {createAccountStore} from './account-store.js?v=16';
+import {createAuthUI,friendlyError} from './auth-ui.js?v=16';
+import {createSharedFeature} from './shared-ui.js?v=16';
 const $=s=>document.querySelector(s), key='bolsillo-v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(euros(n));
@@ -69,7 +69,7 @@ function amountField(name,label,value){return field(name,label,euros(value||0),'
 let submitHandler;
 function dialog(title,html,handler,label='Guardar',recovery=false){dialogRevision=accountRevision;$('#dialog-title').textContent=title;$('#fields').innerHTML=html;$('#form-error').textContent='';$('#save-modal').textContent=label;$('#save-modal').hidden=label==='Cerrar';$('#cancel-modal').textContent=label==='Cerrar'?'Cerrar':'Cancelar';$('#save-modal').disabled=false;submitHandler=handler;submitHandler.recovery=recovery;$('#modal').showModal();}
 function close(){$('#modal').close();}
-function editBill(item){const commitment=data.commitments?.find(i=>i.id===item.link);dialog('Editar pago',field('bill-name','Concepto',item.name,'text','required maxlength="200"')+field('bill-amount','Importe pagado (€)',euros(item.amount),'number','min="0.01" max="1000000000" step="0.01" required')+field('bill-date','Fecha',item.date,'date',`required max="${localDate()}"`),f=>mutate(d=>{const entry=d.transactions.find(t=>t.id===item.id);entry.name=f.get('bill-name').trim();entry.amount=num(f,'bill-amount');entry.date=f.get('bill-date');entry.principal=commitment?.kind==='loan'?Math.max(0,Math.min((commitment.balance||0)-d.transactions.filter(t=>t.id!==entry.id&&t.link===entry.link).reduce((sum,t)=>sum+(t.principal||0),0),entry.amount-Math.round(((commitment.balance||0)-d.transactions.filter(t=>t.id!==entry.id&&t.link===entry.link).reduce((sum,t)=>sum+(t.principal||0),0))*(commitment.rate||0)/1200))):0;if(entry.amount===item.amount)entry.principal=item.principal||0;if(!entry.reconcile&&['variable','card'].includes(commitment?.kind))d.commitments.find(i=>i.id===item.link).periodAmounts[periodKey(entry.date,cycleOf(d))]=entry.amount;}));}
+function editBill(item){const commitment=data.commitments?.find(i=>i.id===item.link);dialog('Editar pago',field('bill-name','Concepto',item.name,'text','required maxlength="200"')+field('bill-amount','Importe pagado (€)',euros(item.amount),'number','min="0.01" max="1000000000" step="0.01" required')+field('bill-date','Fecha',item.date,'date',`required max="${localDate()}"`),f=>mutate(d=>{const entry=d.transactions.find(t=>t.id===item.id);entry.name=f.get('bill-name').trim();entry.amount=num(f,'bill-amount');entry.date=f.get('bill-date');entry.principal=commitment?.kind==='loan'?loanPrincipal(commitment,d.transactions.filter(t=>t.id!==entry.id),entry.amount,entry.date,cycleOf(d)):0;if(entry.amount===item.amount)entry.principal=item.principal||0;if(!entry.reconcile&&['variable','card'].includes(commitment?.kind))d.commitments.find(i=>i.id===item.link).periodAmounts[periodKey(entry.date,cycleOf(d))]=entry.amount;}));}
 function editCycle(){
  const incomes=data.transactions.filter(t=>t.type==='income').sort((a,b)=>b.date.localeCompare(a.date)).slice(0,12);
  dialog('Mi nómina','<p class="field-help">Cada mes empieza el día que cobras y termina el día antes de tu siguiente nómina.</p>'+(incomes.length?`<fieldset class="payroll-list"><legend>¿Cuáles de estos ingresos son tu nómina?</legend>${incomes.map(t=>`<label class="payroll-choice"><input type="checkbox" name="payroll" value="${esc(t.id)}" ${t.payroll?'checked':''}><span><strong>${esc(t.name)}</strong><small>${esc(longDate(t.date))}${t.payroll?' · Abre '+esc(monthName(t.payroll).toLowerCase()):''}</small></span><strong>${money(t.amount)}</strong></label>`).join('')}</fieldset>`:'<p class="field-help">Cuando registres un cobro podrás indicar que es tu nómina.</p>')+field('cycle','¿Qué día sueles cobrar?',cycleDay(data),'number','min="1" max="28" required')+'<p class="field-help">Solo sirve para calcular cuándo llegará la próxima y para los meses sin nómina registrada.</p>'+field('buffer','Colchón para calcular el ahorro (€)',euros(data.safetyBuffer??10000),'number','min="0" max="1000000000" step="0.01" required'),f=>{

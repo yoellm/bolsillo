@@ -87,7 +87,7 @@ Cada guardado es una transacción con revisión esperada; si otro dispositivo ca
 
 La conexión usa long polling de Firestore para soportar redes que retienen respuestas en streaming. Cada fase inicial (sesión o primera lectura) tiene un límite de espera de 12 segundos: si no responde, se muestra un error con Reintentar y Salir y volver a entrar, sin dar por vacíos los datos ni guardarlos encima. Reintentar renueva el token de sesión, cancela suscripciones anteriores y descarta intentos obsoletos. La respuesta tardía de una lectura válida puede recuperar la vista automáticamente.
 
-Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 15.
+Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 16.
 
 ## Publicar en otro repositorio de GitHub
 
@@ -144,6 +144,10 @@ Cambiar u omitir una cuota solo ese periodo ajusta también las dos aportaciones
 ### Fechas, primera cuota y amortizaciones
 
 Los préstamos, comunes o personales, piden la fecha de la primera cuota: puede ser futura y hasta entonces no se descuenta nada (aparecen en Empiezan más adelante). Una primera cuota distinta, por ejemplo de apertura, se guarda en `periodAmounts` del primer mes.
+
+El total pendiente baja al vencer cada cuota (`paymentRemaining`), desde `balanceDate`: el día en que se escribió o corrigió. Los préstamos sin ese dato cuentan desde el 30/12/2026. Con interés anual solo baja la parte de capital; sin él, la cuota entera. Un cargo registrado sustituye a la cuota de ese mes. Sin fecha final, el préstamo termina al llegar a cero y la última cuota se ajusta; con fecha final, manda la fecha.
+
+Eliminar pregunta el motivo: por error lo borra de todos los meses y conserva los cargos reales como gastos sueltos; si ya no se paga, solo lo quita desde el mes siguiente. Una tarjeta se da de alta sin importe y cada mes se indica el recibo o que no lo hay.
 
 He amortizado parte reduce la cuota o el plazo desde el mes elegido. Los meses anteriores conservan su cuota. La nueva cuota o el nuevo final son una estimación proporcional, sin intereses, que se corrige con el dato del banco. El importe puede descontarse de la cuenta, repartirse a medias o no descontarse. Se guarda en `amortizations`; si queda a cero, el préstamo se marca `settled` y conserva su historial.
 

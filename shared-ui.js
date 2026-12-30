@@ -1,13 +1,14 @@
-import {applyHistoricalDate,bindHistoricalDate} from './shared-history-ui.js?v=15';
-import {createSharedPlanning,createExtraContributionUI} from './planning-ui.js?v=15';
-import {commonView} from './simple-shared.js?v=15';
-import {createPaymentUI} from './payment-ui.js?v=15';
-import {cycleDay,cycleOf,inPeriod,periodRange,periodLabel,periodKey,monthName,shiftMonth} from './period.js?v=15';
-import {glyph,categories,shortDate} from './visuals.js?v=15';
-import {createAccountStore} from './account-store.js?v=15';
-import {blankShared,validateShared,sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=15';
-import {localDate,euros,cents} from './finance.js?v=15';
-import {friendlyError} from './auth-ui.js?v=15';
+import {loanPrincipal} from './payments.js?v=16';
+import {applyHistoricalDate,bindHistoricalDate} from './shared-history-ui.js?v=16';
+import {createSharedPlanning,createExtraContributionUI} from './planning-ui.js?v=16';
+import {commonView} from './simple-shared.js?v=16';
+import {createPaymentUI} from './payment-ui.js?v=16';
+import {cycleDay,cycleOf,inPeriod,periodRange,periodLabel,periodKey,monthName,shiftMonth} from './period.js?v=16';
+import {glyph,categories,shortDate} from './visuals.js?v=16';
+import {createAccountStore} from './account-store.js?v=16';
+import {blankShared,validateShared,sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=16';
+import {localDate,euros,cents} from './finance.js?v=16';
+import {friendlyError} from './auth-ui.js?v=16';
 
 export function createSharedFeature({user,service,ui,onChange,personalContext}){
   const {esc,money,head,button,row,empty,field,select,amountField,dialog,confirmAction,toast,download}=ui;
@@ -52,7 +53,7 @@ export function createSharedFeature({user,service,ui,onChange,personalContext}){
       const chosen=f.get('shared-recurring');if(chosen!==null){if(chosen){const target=next.commitments.find(i=>i.id===chosen),key=periodKey(entry.date,cycleDay(next));if(type!=='expense'||!target||target.start>key||target.end&&target.end<key)throw Error('El pago de cada mes no está activo en esa fecha.');entry.commitmentId=chosen;if(item.reconcile||chosen!==item.commitmentId)entry.reconcile=true;if(!f.get('shared-concept').trim())entry.name=target.name;}else {delete entry.commitmentId;delete entry.reconcile;entry.principal=0;}}
       if(type==='contribution')entry.period=f.get('shared-period')||periodKey(entry.date,cycleDay(next));else delete entry.period;
       if(type==='contribution'&&!a.memberUids.includes(entry.contributorUid))throw Error('Selecciona una de las personas de esta cuenta.');
-      if(entry.commitmentId){if(type!=='expense')throw Error('Un pago de recibo no puede cambiar a ingreso.');const loan=next.commitments?.find(i=>i.id===item.commitmentId);const balance=(loan?.balance||0)-next.transactions.filter(t=>t.id!==item.id&&t.commitmentId===item.commitmentId).reduce((sum,t)=>sum+(t.principal||0),0);entry.principal=entry.amount===item.amount?(item.principal||0):loan?.kind==='loan'?Math.max(0,Math.min(balance,entry.amount-Math.round(balance*(loan.rate||0)/1200))):0;}
+      if(entry.commitmentId){if(type!=='expense')throw Error('Un pago de recibo no puede cambiar a ingreso.');const loan=next.commitments?.find(i=>i.id===item.commitmentId);entry.principal=entry.amount===item.amount?(item.principal||0):loan?.kind==='loan'?loanPrincipal(loan,next.transactions.filter(t=>t.id!==item.id),entry.amount,entry.date,cycleDay(next)):0;}
       applyHistoricalDate(entry,next,f);if(entry.includedInOpeningBalance&&entry.date<next.startDate&&next.commitments?.find(i=>i.id===entry.commitmentId)?.kind==='loan')entry.principal=0;
       const index=next.transactions.findIndex(t=>t.id===entry.id);index<0?next.transactions.push(entry):next.transactions[index]=entry;return store.save(next,state.revision);
     });
