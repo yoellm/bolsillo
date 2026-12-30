@@ -11,5 +11,5 @@ Interfaz de uso diario en móvil, legible con luz de día. Fondo verde gris clar
 - Formularios en modal accesible con etiquetas, validación y confirmación de borrado.
 - Animación solo al abrir el diálogo y ajustar barras; respetar movimiento reducido.
 - Acceso a cuenta en pantalla dedicada con correo, contraseña, registro, recuperación y verificación. El panel se oculta durante carga, al salir o ante errores de acceso. La cuenta y el estado de sincronización aparecen en la barra lateral y Ajustes.
-- En común: saldo registrado, dinero entrado/gastado, accesos de comida/luz/agua/móvil/alquiler y formulario con importe como campo principal. Fecha, tipo y herramientas se despliegan como opciones. Al entrar se abre esta cuenta si ya se pertenece a una.
+- En común: saldo registrado, dinero entrado/gastado, accesos de comida/luz/agua/móvil/alquiler y formulario con importe como campo principal. Fecha, tipo y herramientas se despliegan como opciones. La aplicación se abre siempre en Mi mes; solo quien tiene una invitación pendiente y ninguna cuenta común empieza aquí.
 - Periodo visible en la cabecera: de nómina a nómina en lo personal; con día fijo en la cuenta común. Los recibos sin importe se señalan en ámbar y bloquean sugerencias de ahorro; las estimaciones tienen explicación desplegable.
