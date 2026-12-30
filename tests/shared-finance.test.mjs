@@ -60,3 +60,16 @@ test('extras funcionan sin aportación habitual y una cuota real no los duplica'
  d.transactions.push({...tx('paid','expense',10001,'2026-12-01'),commitmentId:'loan',principal:10001});assert.equal(sharedSummary(d,'2026-12').available,0);assert.equal(sharedSummary(d,'2026-12').contributions,10001);assert.equal(scheduledContributions(d,'2027-01').length,0);
  d.contributionPlans=[{uid:'a',amount:100,start:'2027-01',end:'',periodAmounts:{}}];assert.equal(scheduledContributions(d,'2026-12').length,2);
 });
+
+test('gastos anteriores al saldo completan el historial o ajustan el saldo una sola vez',()=>{
+ const d={...blankShared(),openingBalance:50000,startDate:'2026-12-09',transactions:[{...tx('old','expense',4343,'2026-12-03'),includedInOpeningBalance:true}]};
+ validateShared(d);assert.equal(sharedSummary(d,'2026-12').expenses,4343);assert.equal(sharedSummary(d,'2026-12').available,50000);assert.equal(sharedSummary(d,'2027-01').available,50000);
+ d.transactions[0].includedInOpeningBalance=false;assert.equal(sharedSummary(d,'2026-12').available,45657);assert.equal(sharedSummary(d,'2027-01').available,45657);
+ d.transactions[0].date='2026-11-03';assert.equal(sharedSummary(d,'2026-11').expenses,4343);assert.equal(sharedSummary(d,'2026-11').balance,0);assert.equal(sharedSummary(d,'2026-12').available,45657);
+ delete d.transactions[0].includedInOpeningBalance;assert.throws(()=>validateShared(d));
+});
+
+test('una aportación antigua incluida no vuelve a sumarse al saldo ni a la previsión',()=>{
+ const d={...blankShared(),openingBalance:70000,startDate:'2026-12-09',contributionPlans:[{uid:'alice',amount:70000,start:'2026-12',end:'',periodAmounts:{}}],transactions:[{...tx('old-transfer','contribution',70000,'2026-12-01'),includedInOpeningBalance:true}]};
+ validateShared(d);assert.equal(sharedSummary(d,'2026-12').contributions,70000);assert.equal(sharedSummary(d,'2026-12').available,70000);assert.equal(scheduledContributions(d,'2026-12').length,0);
+});

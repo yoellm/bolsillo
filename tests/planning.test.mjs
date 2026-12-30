@@ -26,6 +26,9 @@ test('comparar con el banco usa solo los cargos y aportaciones previstos hasta e
  const d={...blankShared(),openingBalance:10000,startDate:'2026-11-26',commitments:[receipt(3000)],contributionPlans:[{uid:'a',amount:10000,start:'2026-12',end:'',periodAmounts:{}}]};assert.equal(sharedBalanceAt(d,'2026-12-10').balance,20000);assert.equal(sharedBalanceAt(d,'2026-12-21').balance,17000);
  d.transactions=[{id:'buy',type:'expense',name:'Oferta',amount:2000,date:'2026-12-10',category:'Comida',commitmentId:'food',contributorUid:'',recordedBy:'a',principal:0,reconcile:true}];assert.equal(sharedBalanceAt(d,'2026-12-10').balance,18000);assert.equal(sharedBalanceAt(d,'2026-12-21').balance,18000);
 });
+test('la comprobación bancaria respeta el historial ya incluido en el saldo de referencia',()=>{
+ const d={...blankShared(),openingBalance:50000,startDate:'2026-12-09',transactions:[{id:'old',type:'expense',name:'Perro',amount:4343,date:'2026-12-03',category:'Otros',contributorUid:'',recordedBy:'a',includedInOpeningBalance:true}]};assert.equal(sharedBalanceAt(d,'2026-12-10').balance,50000);d.transactions[0].includedInOpeningBalance=false;assert.equal(sharedBalanceAt(d,'2026-12-10').balance,45657);
+});
 test('simular no modifica datos y coincide con las salidas personales y entradas comunes',()=>{
  const d={...blankShared(),startDate:'2026-11-26',contributionPlans:[{uid:'a',amount:70000,start:'2026-12',end:'',periodAmounts:{}}]},before=JSON.stringify(d),preview=simulatedContribution(d,'a','2026-12',50000);assert.equal(JSON.stringify(d),before);assert.equal(sharedSummary(preview,'2026-12').contributions,50000);assert.equal(sharedSummary(preview,'2027-01').contributions,70000);validateShared(preview);
 });
