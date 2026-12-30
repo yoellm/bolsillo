@@ -1,14 +1,14 @@
-import {loanPrincipal} from './payments.js?v=20';
-import {applyHistoricalDate,bindHistoricalDate} from './shared-history-ui.js?v=20';
-import {createSharedPlanning,createExtraContributionUI} from './planning-ui.js?v=20';
-import {commonView} from './simple-shared.js?v=20';
-import {createPaymentUI} from './payment-ui.js?v=20';
-import {cycleDay,cycleOf,inPeriod,periodRange,periodLabel,periodKey,monthName,shiftMonth} from './period.js?v=20';
-import {glyph,categories,shortDate} from './visuals.js?v=20';
-import {createAccountStore} from './account-store.js?v=20';
-import {blankShared,validateShared,sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=20';
-import {localDate,euros,cents} from './finance.js?v=20';
-import {friendlyError} from './auth-ui.js?v=20';
+import {loanPrincipal} from './payments.js?v=21';
+import {applyHistoricalDate,bindHistoricalDate} from './shared-history-ui.js?v=21';
+import {createSharedPlanning,createExtraContributionUI} from './planning-ui.js?v=21';
+import {commonView} from './simple-shared.js?v=21';
+import {createPaymentUI} from './payment-ui.js?v=21';
+import {cycleDay,cycleOf,inPeriod,periodRange,periodLabel,periodKey,monthName,shiftMonth} from './period.js?v=21';
+import {glyph,categories,shortDate} from './visuals.js?v=21';
+import {createAccountStore} from './account-store.js?v=21';
+import {blankShared,validateShared,sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=21';
+import {localDate,euros,cents} from './finance.js?v=21';
+import {friendlyError} from './auth-ui.js?v=21';
 
 export function createSharedFeature({user,service,ui,onChange,personalContext}){
   const {esc,money,head,button,row,empty,field,select,amountField,dialog,confirmAction,toast,download}=ui;

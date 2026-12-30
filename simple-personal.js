@@ -1,9 +1,9 @@
-import {glyph,categoryIcon,shortDate} from './visuals.js?v=20';
-import {cycleDay,cycleOf,daysBetween,inPeriod,isOpen,periodLabel,periodRange,shiftMonth,usualStart} from './period.js?v=20';
-import {localDate} from './finance.js?v=20';
-import {savingAdvice} from './saving-advice.js?v=20';
-import {sharedSummary} from './shared-finance.js?v=20';
-import {adviceView,monthLine,setupGuide} from './simple-shared.js?v=20';
+import {glyph,categoryIcon,shortDate} from './visuals.js?v=21';
+import {cycleDay,cycleOf,daysBetween,inPeriod,isOpen,periodLabel,periodRange,shiftMonth,usualStart} from './period.js?v=21';
+import {localDate} from './finance.js?v=21';
+import {savingAdvice} from './saving-advice.js?v=21';
+import {sharedSummary} from './shared-finance.js?v=21';
+import {adviceView,askAmounts,monthLine,setupGuide} from './simple-shared.js?v=21';
 export function personalView({data,month,summary:s,ready,shared,ui,paymentView}){
  const {head,money,button,esc,row,empty}=ui;
  const common=(shared?.sharedStatus||[]).map(a=>{const s=sharedSummary(a.data,month),advice=savingAdvice({funds:s.available,unknown:s.pending.unknown+s.unresolvedBefore,transactions:a.data.transactions,month,day:cycleDay(a.data),today:localDate(),buffer:a.data.safetyBuffer??10000,expenseType:t=>t.type==='expense'&&!t.commitmentId});return {...s,advice};});
@@ -27,7 +27,7 @@ export function personalView({data,month,summary:s,ready,shared,ui,paymentView})
  const daily=ready&&current&&!late&&s.available>0&&daysLeft>1?`<p class="daily-money"><strong>${money(Math.floor(s.available/daysLeft))} al día</strong> durante ${daysLeft} días${open?`, si cobras hacia el ${day(expected)}`:''}.</p>`:'';
  return head('Mi mes','')+(shared?.pendingNotice()||'')+setup+payday+
  `<section class="cash-surface personal-cash"><div class="cash-main"><span class="cash-label">${!current?'Resultado de este mes':open||late?'Te quedan hasta cobrar':'Te quedan para este mes'}</span><strong class="balance ${s.available<0?'negative':''}">${ready?money(s.available):'—'}</strong>${daily||'<p>Ya descontados tus pagos, la cuenta de casa y el ahorro.</p>'}<div class="cash-actions">${button('quick-expense',glyph('plus')+' Añadir gasto','light-button')}${button('quick-income',glyph('down')+' Añadir ingreso','shared-outline')}</div></div></section>
- ${unknown?`<button class="pending-strip" data-action="${s.pending.unknown?'personal-show-payments':'goto-shared'}"><span>${glyph('plan')} ${unknown===1?'Falta el importe de 1 pago':`Faltan los importes de ${unknown} pagos`}</span><strong>Completar ${glyph('chevron')}</strong></button>`:''}
+ ${askAmounts(s.pending.rows,'personal-pay',ui)}${unknown-s.pending.unknown?`<button class="pending-strip" data-action="goto-shared"><span>${glyph('plan')} Faltan importes en la cuenta de casa</span><strong>Ver ${glyph('chevron')}</strong></button>`:''}
  ${s.income||payments||purchases||s.shared||s.saving?`<section class="month-card"><h2>Así va tu mes</h2>
  ${monthLine('personal-sum','Has cobrado',s.income,'+',money,`${s.income>s.actualIncome?`<p class="field-help">Cobrado de verdad: ${money(s.actualIncome)}. El resto es lo que tienes previsto.</p>`:''}${button('quick-income','+ Añadir ingreso','text-button')}${button('personal-cycle','Mi nómina','text-button')}`)}
  ${monthLine('personal-payments-detail','Pagos de cada mes',payments,'−',money,paymentView(month)+button('planning-next','¿Qué cambia en mi próxima nómina?','text-button'))}

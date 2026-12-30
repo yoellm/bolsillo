@@ -1,12 +1,14 @@
-import {extraContributionsHTML} from './planning-ui.js?v=20';
-import {contributionPlan} from './shared-finance.js?v=20';
-import {sharedSummary} from './shared-finance.js?v=20';
-import {cycleDay} from './period.js?v=20';
-import {localDate} from './finance.js?v=20';
-import {savingAdvice} from './saving-advice.js?v=20';
-import {glyph,categoryIcon,shortDate} from './visuals.js?v=20';
+import {extraContributionsHTML} from './planning-ui.js?v=21';
+import {contributionPlan} from './shared-finance.js?v=21';
+import {sharedSummary} from './shared-finance.js?v=21';
+import {cycleDay} from './period.js?v=21';
+import {localDate} from './finance.js?v=21';
+import {savingAdvice} from './saving-advice.js?v=21';
+import {glyph,categoryIcon,shortDate} from './visuals.js?v=21';
 // Una fila del mes: el importe a la vista y, al tocarla, su detalle.
 export function monthLine(id,label,value,sign,money,detail){return `<details class="month-line" id="${id}"><summary><span>${label}</span><strong>${sign&&value?sign+' ':''}${money(value)}</strong></summary><div class="month-detail">${detail}</div></details>`;}
+// Los pagos sin importe se preguntan aquí mismo; un toque abre solo ese pago.
+export function askAmounts(rows,prefix,{esc}){return rows.filter(r=>r.unknown).map(({item})=>`<button class="pending-strip" data-action="${prefix}-amount" data-id="${esc(item.id)}"><span>${glyph(item.kind==='card'?'card':'plan')} ${esc(item.name)}: ¿cuánto ha venido este mes?</span><strong>Poner ${glyph('chevron')}</strong></button>`).join('');}
 export function setupGuide(title,steps,hideAction,{button,esc}){
  if(steps.every(([done])=>done))return '';
  const next=steps.findIndex(([done])=>!done);
@@ -24,12 +26,12 @@ export function commonView({month,ui,accounts,invitations,selectedId,user,error,
  const data=state.data,s=sharedSummary(data,month),alias=uid=>uid===user.uid?'Tú':account.memberEmails[uid]?.split('@')[0]||'Tu pareja';
  const advice=savingAdvice({funds:s.available,unknown:s.pending.unknown+s.unresolvedBefore,transactions:data.transactions,month,day:cycleDay(data),today:localDate(),buffer:data.safetyBuffer??10000,expenseType:t=>t.type==='expense'&&!t.commitmentId});
  const automatic=s.tx.filter(t=>t.fundingLoanId).sort((a,b)=>a.name.localeCompare(b.name)),transactions=s.tx.filter(t=>!t.automatic).sort((a,b)=>b.date.localeCompare(a.date));
- const missing=s.pending.unknown+s.unresolvedBefore,paidPayments=s.pending.rows.reduce((sum,r)=>sum+r.paid,0),paymentsTotal=s.pending.rows.reduce((sum,r)=>sum+r.paid+r.pending,0),historic=s.started?s.available-(s.startBalance+s.contributions+s.income-s.expenses-s.pending.known):0;
+ const paidPayments=s.pending.rows.reduce((sum,r)=>sum+r.paid,0),paymentsTotal=s.pending.rows.reduce((sum,r)=>sum+r.paid+r.pending,0),historic=s.started?s.available-(s.startBalance+s.contributions+s.income-s.expenses-s.pending.known):0;
  const steps=[[account.memberUids.length>1||Boolean(account.inviteId),'shared-invite','Invitar a mi pareja','Verá esta cuenta en su Bolsillo. Lo tuyo sigue siendo privado.'],[Boolean(contributionPlan(data,user.uid,month)),'shared-contribution-plan','Decir cuánto pongo cada mes','Se descuenta de tu mes y entra aquí.'],[Boolean(data.commitments?.length),'shared-pay-add','Añadir los pagos de casa','Alquiler, luz, agua, préstamos… una sola vez.']];
  const setup=data.setupDone?'':setupGuide('Preparad la cuenta de casa.',steps,'shared-setup-hide',ui);
  const line=t=>`<button class="list-row movement-line" data-action="${t.extraContributionId?'shared-extra-period':t.fundingLoanId?'shared-pay-amount':t.automatic?'shared-contribution-period':'shared-edit-move'}" data-id="${esc(t.extraContributionId||t.fundingLoanId|| (t.automatic?t.contributorUid:t.id))}" aria-label="Editar ${esc(t.name)}"><span class="category-symbol ${t.type==='expense'?'':'incoming'}">${glyph(t.type==='contribution'?'shared':t.type==='income'?'down':categoryIcon(t.category||t.name))}</span><span class="line-copy"><strong>${esc(t.name)}</strong><small>${shortDate(t.date)}${t.type==='contribution'?' · '+esc(alias(t.contributorUid))+(t.automatic?' · Automática':''):t.category?' · '+esc(t.category):''}${t.date<data.startDate&&t.includedInOpeningBalance?' · Ya incluido en el saldo de referencia':''}</small></span><strong class="row-amount ${t.type==='expense'?'':'positive'}">${t.type==='expense'?'−':'+'}${money(t.amount)}</strong>${glyph('chevron')}</button>`;
  return heading+invites+`${setup}<section class="cash-surface personal-cash"><div class="cash-main"><span class="cash-label">Quedan en la cuenta de casa</span><strong class="balance ${s.available<0?'negative':''}">${s.started?money(s.available):'—'}</strong><p>${s.started?'Ya descontados los pagos de este mes.':`El saldo de referencia empieza el ${esc(data.startDate)}. Lo anterior es solo historial.`}</p><div class="cash-actions">${button('shared-add-expense',glyph('plus')+' Añadir gasto','light-button')}${button('shared-contribution-period',glyph('up')+' Lo que pongo','shared-outline')}</div></div></section>
- ${missing?`<button class="pending-strip" data-action="shared-show-payments"><span>${glyph('plan')} ${missing===1?'Falta el importe de 1 pago':`Faltan los importes de ${missing} pagos`}</span><strong>Completar ${glyph('chevron')}</strong></button>`:''}
+ ${askAmounts(s.pending.rows,'shared-pay',ui)}${s.unresolvedBefore?`<p class="field-help">${s.unresolvedBefore===1?'Falta 1 importe':`Faltan ${s.unresolvedBefore} importes`} de meses anteriores. Cambia de mes arriba para ponerlo.</p>`:''}
  <section class="month-card"><h2>Así va el mes</h2>
  ${monthLine('shared-sum','Había al empezar',s.startBalance+historic,'',money,`${data.lastBalanceCheck?'<p class="field-help">Última comprobación: '+money(data.lastBalanceCheck.amount)+' el '+esc(data.lastBalanceCheck.date)+'</p>':''}${button('shared-check-balance','Comprobar saldo con el banco','text-button')}${button('shared-edit-opening','Editar saldo inicial','text-button')}`)}
  ${monthLine('shared-people','Lo que ponéis',s.contributions,'+',money,`<div class="recurring-contributions">${account.memberUids.map(uid=>{const plan=contributionPlan(data,uid,month),amount=plan&&(Object.hasOwn(plan.periodAmounts,month)?plan.periodAmounts[month]:plan.amount);return `<div class="contribution-plan-row"><span>${esc(alias(uid))}<small>${plan?'Habitual: '+money(plan.amount):'Sin aportación mensual'}</small></span>${button('shared-contribution-period',plan?'Este mes: '+money(plan.end&&plan.end<month?0:amount):'Configurar','text-button',`data-id="${esc(uid)}"`)}</div>`;}).join('')}</div>${automatic.length?`<h3>Además, para los préstamos</h3><div class="shared-automatic">${automatic.map(line).join('')}</div>`:''}${extraContributionsHTML(data,month,ui)}${button('shared-simulate','Probar otra aportación','text-button')}${button('shared-add-contribution','Apuntar una transferencia ya hecha','text-button')}${account.inviteId?`<p class="field-help">Invitación pendiente: ${esc(account.inviteEmail)}</p>${button('shared-cancel-invite','Cancelar invitación','text-button')}`:account.memberUids.length===1?button('shared-invite','Invitar a mi pareja','secondary'):''}`)}

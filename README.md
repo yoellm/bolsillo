@@ -87,7 +87,7 @@ Cada guardado es una transacción con revisión esperada; si otro dispositivo ca
 
 La conexión usa long polling de Firestore para soportar redes que retienen respuestas en streaming. Cada fase inicial (sesión o primera lectura) tiene un límite de espera de 12 segundos: si no responde, se muestra un error con Reintentar y Salir y volver a entrar, sin dar por vacíos los datos ni guardarlos encima. Reintentar renueva el token de sesión, cancela suscripciones anteriores y descarta intentos obsoletos. La respuesta tardía de una lectura válida puede recuperar la vista automáticamente.
 
-Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 20.
+Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 21.
 
 ## Publicar en otro repositorio de GitHub
 
@@ -149,7 +149,7 @@ El total pendiente baja al vencer cada cuota (`paymentRemaining`), desde `balanc
 
 Con dos personas en la cuenta, los préstamos nuevos se reparten a medias salvo que se elija la cuenta de casa. Pagarlo a medias cambia uno ya apuntado desde la primera cuota o desde un mes (`setFunding`).
 
-Eliminar (también en las aportaciones temporales) pregunta el motivo: por error lo borra de todos los meses y conserva los cargos reales como gastos sueltos; si ya no se paga, solo lo quita desde el mes siguiente. Una tarjeta se da de alta sin importe y cada mes se indica el recibo o que no lo hay.
+Eliminar (también en las aportaciones temporales) pregunta el motivo: por error lo borra de todos los meses y conserva los cargos reales como gastos sueltos; si ya no se paga, solo lo quita desde el mes siguiente. Una tarjeta se da de alta solo con el nombre. Cada pago sin importe se pregunta en la pantalla principal y un toque abre ese pago para poner el importe o indicar que no hay recibo.
 
 He amortizado parte reduce la cuota o el plazo desde el mes elegido. Los meses anteriores conservan su cuota. La nueva cuota o el nuevo final son una estimación proporcional, sin intereses, que se corrige con el dato del banco. El importe puede descontarse de la cuenta, repartirse a medias o no descontarse. Se guarda en `amortizations`; si queda a cero, el préstamo se marca `settled` y conserva su historial.
 
