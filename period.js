@@ -1,6 +1,6 @@
 export const cycleDay=data=>data?.cycleDay??26;
 export function shiftMonth(month,delta){const [y,m]=month.split('-').map(Number),date=new Date(Date.UTC(y,m-1+delta,15));return `${date.getUTCFullYear()}-${String(date.getUTCMonth()+1).padStart(2,'0')}`;}
-// Un ciclo es un número (día fijo) o {day,starts,waiting}: starts guarda el día real de cobro de cada periodo.
+// Un ciclo es un número (día fijo) o {day,starts,waiting}: starts guarda el día real de cobro de cada mes.
 const addDays=(date,n)=>new Date(Date.parse(date+'T12:00:00Z')+n*86400000).toISOString().slice(0,10);
 const monthGap=(a,b)=>(Number(b.slice(0,4))-Number(a.slice(0,4)))*12+Number(b.slice(5))-Number(a.slice(5));
 const dayOf=cycle=>typeof cycle==='number'?cycle:cycle.day;
@@ -10,7 +10,7 @@ export const MAX_DELAY=14;
 export function cycleOf(data,now=today()){
  const day=cycleDay(data),starts={};for(const t of data?.transactions||[])if(t.type==='income'&&t.payroll)starts[t.payroll]=t.date;
  const last=Object.keys(starts).sort().at(-1);if(!last)return day;
- // Si el cobro se retrasa, el periodo sigue abierto hasta que se registre (con un límite prudente).
+ // Si el cobro se retrasa, el mes sigue abierto hasta que se registre (con un límite prudente).
  const next=shiftMonth(last,1),usual=usualStart(next,day),waiting=now>=usual&&now>=starts[last]&&now<=addDays(usual,MAX_DELAY)?{month:next,start:addDays(now,1)}:null;
  return {day,starts,waiting};
 }
@@ -29,19 +29,19 @@ export function periodKey(date,cycle=26){
  return typeof cycle==='number'?usual:[0,-1,1,-2,2].map(n=>shiftMonth(usual,n)).find(key=>inPeriod(date,key,cycle))||usual;
 }
 export function inPeriod(date,month,cycle=26){const {start,end}=periodRange(month,cycle);return date>=start&&date<end;}
-// La nómina abre el periodo cuyo inicio habitual queda más cerca del día en que se cobró.
+// La nómina abre el mes cuyo inicio habitual queda más cerca del día en que se cobró.
 export function payrollMonth(date,cycle=26){const base=date.slice(0,7),distance=key=>Math.abs(Date.parse(usualStart(key,cycle))-Date.parse(date));return [base,shiftMonth(base,1)].reduce((best,key)=>distance(key)<distance(best)?key:best);}
 export function payrollsInOrder(transactions){const list=transactions.filter(t=>t.payroll).sort((a,b)=>a.payroll.localeCompare(b.payroll));return list.every((t,i)=>!i||t.payroll>list[i-1].payroll&&daysBetween(list[i-1].date,t.date)>=monthGap(list[i-1].payroll,t.payroll));}
 export function applyPayroll(data,entry,isPayroll){
  const previous=data.transactions.find(t=>t.id===entry.id);delete entry.payroll;if(!isPayroll||entry.type!=='income')return entry;
  const near=previous?.payroll&&Math.abs(Date.parse(previous.date)-Date.parse(entry.date))<=MAX_DELAY*86400000,month=near?previous.payroll:payrollMonth(entry.date,cycleDay(data)),others=data.transactions.filter(t=>t.id!==entry.id),same=others.find(t=>t.payroll===month);
- if(same)throw Error(`Ese periodo ya empieza con la nómina del ${same.date.split('-').reverse().join('/')}. Si es una paga extra, elige «Otro ingreso».`);
+ if(same)throw Error(`Ese mes ya empieza con la nómina del ${same.date.split('-').reverse().join('/')}. Si es una paga extra, elige «Otro ingreso».`);
  entry.payroll=month;if(!payrollsInOrder([...others,entry]))throw Error('La fecha no encaja entre tus otras nóminas. Revisa el día en que la cobraste.');
  return entry;
 }
 export const daysBetween=(a,b)=>Math.max(0,Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/86400000));
 const shortDay=s=>new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short'}).format(new Date(s+'T12:00:00'));
-// Hasta que llega la siguiente nómina, el final del periodo es solo una estimación.
+// Hasta que llega la siguiente nómina, el final del mes es solo una estimación.
 export const isOpen=(month,cycle)=>typeof cycle!=='number'&&Boolean(cycle.starts[month])&&!cycle.starts[shiftMonth(month,1)]&&!Object.keys(cycle.starts).some(k=>k>month);
 export function periodLabel(month,cycle=26){const {start,end}=periodRange(month,cycle);return isOpen(month,cycle)?`${shortDay(start)} — hasta cobrar`:`${shortDay(start)} — ${shortDay(addDays(end,-1))}`;}
 export const monthName=month=>{const text=new Intl.DateTimeFormat('es-ES',{month:'long',year:'numeric'}).format(new Date(month+'-15T12:00:00'));return text[0].toUpperCase()+text.slice(1);};

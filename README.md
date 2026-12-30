@@ -30,6 +30,7 @@ Abre http://localhost:4174. En PowerShell con scripts bloqueados utiliza `npm.cm
 - Periodos de nómina a nómina, con el día real de cada cobro. La cabecera muestra las fechas reales del intervalo.
 - Recibos variables, tarjeta de crédito como recibo mensual y préstamos comunes, con importes desconocidos o estimados y pagos reales sin duplicados.
 - Sugerencia orientativa de ahorro que deja gasto habitual hasta el siguiente cobro previsto y colchón configurable.
+- Guía de primeros pasos en Mi mes y En común, que se tacha sola y se puede ocultar (`setupDone`), y una página Cómo funciona en Más.
 - Instalación móvil. Con la app abierta, lectura de lo cargado si se pierde la conexión; guardar requiere conexión.
 
 ## Cómo calcula
@@ -42,7 +43,7 @@ El periodo personal empieza el día en que se cobra la nómina y termina el día
 
 El día habitual (26 por defecto, 1–28, en Más → Mi nómina) solo estima el próximo cobro y se usa en los periodos sin nómina marcada. Si la siguiente nómina se retrasa, el periodo sigue abierto hasta 14 días después del día habitual; pasado ese margen se aplica el día habitual. En Mi nómina se pueden marcar cobros anteriores (los 12 últimos ingresos): los meses sin marcar conservan sus fechas.
 
-La cuenta común mantiene un día fijo (Fechas de nómina y colchón), porque cada persona puede cobrar un día distinto. Las aportaciones se asignan por periodo y no por fecha: `period` permite que una transferencia hecha el día del cobro cuente para el mes siguiente, y se descuenta una sola vez del disponible personal. Un cargo bancario que se registra a mano en un recibo personal sigue contando por su fecha.
+La cuenta común mantiene un día fijo (Fechas y colchón), porque cada persona puede cobrar un día distinto. Las aportaciones se asignan por periodo y no por fecha: `period` permite que una transferencia hecha el día del cobro cuente para el mes siguiente, y se descuenta una sola vez del disponible personal. Un cargo bancario que se registra a mano en un recibo personal sigue contando por su fecha.
 
 Los ingresos del resumen son el mayor entre el ingreso previsto y los ingresos registrados ese mes. Si cobras menos de lo previsto, ajusta el plan. Cada fijo o préstamo reserva el mayor entre su cuota prevista y los pagos vinculados del mes. Los pagos parciales mantienen la reserva pendiente y los excesos aumentan el coste. Las cuotas ya liquidadas dejan de reservarse el mes siguiente; los días 29–31 deben interpretarse como fin de mes cuando no existan.
 
@@ -86,7 +87,7 @@ Cada guardado es una transacción con revisión esperada; si otro dispositivo ca
 
 La conexión usa long polling de Firestore para soportar redes que retienen respuestas en streaming. Cada fase inicial (sesión o primera lectura) tiene un límite de espera de 12 segundos: si no responde, se muestra un error con Reintentar y Salir y volver a entrar, sin dar por vacíos los datos ni guardarlos encima. Reintentar renueva el token de sesión, cancela suscripciones anteriores y descarta intentos obsoletos. La respuesta tardía de una lectura válida puede recuperar la vista automáticamente.
 
-Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 13.
+Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 14.
 
 ## Publicar en otro repositorio de GitHub
 
@@ -113,7 +114,7 @@ Las pruebas Node cubren el motor financiero y el estado de cuentas. Para las reg
 
 `npm run test:browser` requiere el servidor local, Auth Emulator en 9099, Firestore Emulator en 8080, Playwright y Edge instalados. Admite `PLAYWRIGHT_MODULE` y `BROWSER_CHANNEL`. Intercepta únicamente el módulo cliente en el navegador de pruebas para conectar el SDK real a emuladores; bloquea las APIs de producción. Comprueba registro/verificación, recuperación, 320/390/768/1440 px, operaciones financieras, copia/restauración, sincronización de dos dispositivos, conflictos, desconexión y cambio de Alice a Bob sin mezclar datos. Las capturas quedan en test-results, excluido del repositorio.
 
-`npm run test:browser:payday` comprueba con fecha simulada adelantos, retrasos, pagas extra y correcciones de nómina; solo necesita el servidor local. Con `BOLSILLO_MEMORY=1`, las pruebas browser, payroll, recurring, planning e history usan datos en memoria (`tests/helpers/memory-client.js`) y tampoco necesitan emuladores.
+`npm run test:browser:guide` comprueba la guía inicial, la ayuda y los filtros. `npm run test:browser:payday` comprueba con fecha simulada adelantos, retrasos, pagas extra y correcciones de nómina; solo necesita el servidor local. Con `BOLSILLO_MEMORY=1`, las pruebas browser, payroll, recurring, planning e history usan datos en memoria (`tests/helpers/memory-client.js`) y tampoco necesitan emuladores.
 
 `npm run test:browser:shared` comprueba en dos sesiones la creación e invitación a una cuenta común, cancelación y aceptación, aportaciones desiguales, pagos sin presupuestos, devoluciones, saldo arrastrado, edición/borrado, cálculo personal sin duplicados, conflictos y modo desconectado. Se ejecuta con el mismo servidor y emuladores.
 
@@ -124,18 +125,18 @@ Las pruebas Node cubren el motor financiero y el estado de cuentas. Para las reg
 
 Puedes editar un movimiento desde Mi mes (Editar), Movimientos o tocando la fila en En común. Los gastos fijos admiten un último periodo inclusivo: una compra en tres cuotas se registra como fijo y deja de reservarse después del tercer periodo, sin crear un préstamo. Los periodos siguen el día de nómina configurado, no necesariamente el mes natural.
 
-La franja Gastos recurrentes muestra los cargos incluidos automáticamente en el periodo; no requiere marcarlos como pagados. Tocar un cargo abre el importe de ese periodo, Este periodo no se cobra y Usar importe habitual. Los cambios se guardan en periodAmounts y no alteran el importe habitual ni otros periodos. Si ya hay movimientos reales vinculados, se conservan; el total es el mayor entre el cargo previsto y lo registrado, evitando duplicados.
+Pagos de cada mes muestra los cargos incluidos automáticamente en el periodo; no requiere marcarlos como pagados. Tocar un cargo abre el importe de ese periodo, Este mes no se cobra y Usar importe habitual. Los cambios se guardan en periodAmounts y no alteran el importe habitual ni otros periodos. Si ya hay movimientos reales vinculados, se conservan; el total es el mayor entre el cargo previsto y lo registrado, evitando duplicados.
 
 Mi mes y En común muestran Gasto del periodo, con el detalle Ya registrado y Recurrentes previstos. Excluye ahorro y aportaciones comunes del gasto personal, mostradas aparte. Los importes desconocidos se señalan y no se tratan como cero confirmado.
 
 En común → Mi aportación permite definir una aportación recurrente para cada persona, con importe habitual, inicio y fin opcional. Se incluyen automáticamente como entrada común y salida de esa persona. Cada periodo permite reducirla, dejarla a cero o recuperar el habitual. Cambiar el habitual crea una versión desde el periodo seleccionado, conservando el pasado. Las aportaciones manuales de esa persona en ese periodo sustituyen hasta su importe previsto; los excesos se suman como entrada adicional. No se realizan transferencias reales.
 
-En Más → Pagos de cada mes hay una sola lista con gastos fijos, recibos, tarjeta y préstamos personales. Tocar uno ajusta solo ese periodo o cambia su importe habitual; Fuera de este periodo muestra los que han terminado o aún no empiezan. Los gastos fijos y préstamos creados con versiones anteriores se conservan en `fixed` y `loans`; los nuevos se guardan en `commitments`.
+En Más → Pagos de cada mes hay una sola lista con gastos fijos, recibos, tarjeta y préstamos personales. Tocar uno ajusta solo ese periodo o cambia su importe habitual; Fuera de este mes muestra los que han terminado o aún no empiezan. Los gastos fijos y préstamos creados con versiones anteriores se conservan en `fixed` y `loans`; los nuevos se guardan en `commitments`.
 
 
 ### Préstamos comunes con aportaciones extra
 
-En En común, pulsa Añadir préstamo a medias: el formulario abre ya como préstamo y con el reparto al 50 % elegido. También puedes abrir Recibos, tarjeta y préstamos y añadir o editar un préstamo. En Cómo cubrís esta cuota, elige Aportaciones extra al 50 %. Requiere que ambas personas sean miembros de la cuenta. Cada cuota genera dos aportaciones extra vinculadas al préstamo, además de las habituales; cada persona ve solo su salida personal. El cargo de la cuota sigue en la cuenta común una sola vez. El formulario muestra lo que aporta cada persona. Si la cuota tiene un céntimo impar, lo cubre la primera persona de la lista.
+En En común → Pagos de casa cada mes, pulsa Añadir préstamo a medias: el formulario abre ya como préstamo y con el reparto al 50 % elegido. También puedes abrir Pagos de casa cada mes y añadir o editar un préstamo. En Cómo cubrís esta cuota, elige Aportaciones extra al 50 %. Requiere que ambas personas sean miembros de la cuenta. Cada cuota genera dos aportaciones extra vinculadas al préstamo, además de las habituales; cada persona ve solo su salida personal. El cargo de la cuota sigue en la cuenta común una sola vez. El formulario muestra lo que aporta cada persona. Si la cuota tiene un céntimo impar, lo cubre la primera persona de la lista.
 
 Cambiar u omitir una cuota solo ese periodo ajusta también las dos aportaciones extra. Terminan al finalizar el préstamo o cuando ya no queda cuota activa. Activar o desactivar el reparto se aplica desde el periodo elegido y conserva el historial anterior. Las transferencias registradas cubren primero la aportación habitual y después los extras, para reconciliar también una transferencia que incluya ambos importes sin duplicarla. Las aportaciones son previsiones de la app; no se ejecutan transferencias reales.
 
@@ -152,13 +153,13 @@ Al añadir un gasto, selecciona el recurrente al que corresponde (personal o com
 
 ### Previsión, simulación y comprobación
 
-En Mi mes → Pagos de cada mes, Qué cambia en mi próxima nómina muestra pagos que terminan y cambios conocidos, incluyendo las cuentas comunes accesibles, sin suponer futuros ingresos no registrados. En En común, Próximo periodo ofrece la previsión de esa cuenta. Simular mi aportación calcula el efecto personal y común sobre una copia: solo Aplicar solo este periodo guarda el cambio, con control de conflictos habitual. Los extras se mantienen aparte y las transferencias ya registradas se conservan.
+En Mi mes → Pagos de cada mes, Qué cambia en mi próxima nómina muestra pagos que terminan y cambios conocidos, incluyendo las cuentas comunes accesibles, sin suponer futuros ingresos no registrados. En En común → Herramientas, Qué cambia el mes que viene ofrece la previsión de esa cuenta. Probar otra aportación calcula el efecto personal y común sobre una copia: solo Aplicar solo este mes guarda el cambio, con control de conflictos habitual. Los extras se mantienen aparte y las transferencias ya registradas se conservan.
 
 Comprobar saldo con el banco compara el saldo introducido con el plan hasta esa fecha, incluyendo solo los cargos y aportaciones previstos que ya vencen. Se guarda la última comprobación; no se sustituye el saldo inicial ni se generan ajustes ficticios. Los recibos sin importe hacen que la comparación sea incompleta.
 
 ### Aportaciones extra temporales independientes
 
-En En común → Añadir extra temporal se configuran nombre, importe total por periodo, una persona o ambas al 50 %, primer periodo y último incluido. No requieren un préstamo. Se añaden a la aportación habitual, permiten ajustar u omitir solo un periodo y terminan automáticamente tras el último. Se ven en Aportaciones y personas y en los movimientos automáticos de cada periodo.
+En En común → Lo que pone cada uno → Añadir extra se configuran nombre, importe total por periodo, una persona o ambas al 50 %, primer periodo y último incluido. No requieren un préstamo. Se añaden a la aportación habitual, permiten ajustar u omitir solo un periodo y terminan automáticamente tras el último. Se ven en Lo que pone cada uno y en los movimientos automáticos de cada periodo.
 
 
 La recomendación de ahorro personal puede esperar si falta historial de gasto variable de la cuenta común, aunque sus recurrentes ya estén descontados. El aviso distingue este caso de los recibos sin importe y dirige a la cuenta correspondiente. No se pide marcar automáticamente los recurrentes como pagados.

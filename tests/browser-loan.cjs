@@ -2,7 +2,7 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/yoelm/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),auth=require('./browser-auth.cjs');
 const output=path.resolve(__dirname,'../test-results');fs.mkdirSync(output,{recursive:true});let browser;
-const act=(p,name)=>p.locator(`[data-action="${name}"]:visible`).first().click(),save=async p=>{await p.locator('#save-modal').click();await p.locator('#modal').waitFor({state:'hidden'});},balance=(p,n)=>p.locator('.balance').filter({hasText:n}).waitFor();
+const act=async(p,name)=>{await auth.openAll(p);await p.locator(`[data-action=\"${name}\"]:visible`).first().click();},save=async p=>{await p.locator('#save-modal').click();await p.locator('#modal').waitFor({state:'hidden'});},balance=(p,n)=>p.locator('.balance').filter({hasText:n}).waitFor();
 (async()=>{browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',headless:true});const context=await browser.newContext({viewport:{width:390,height:900},serviceWorkers:'block',reducedMotion:'reduce'}),p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(8000);
  await auth.useMemory(context);await p.clock.setFixedTime(new Date('2026-12-28T10:00:00'));await p.goto('http://localhost:4174');await p.getByRole('heading',{name:'Empecemos por tu mes.'}).waitFor();
  await act(p,'quick-payroll');await p.locator('[name=quick-amount]').fill('2000');await save(p);

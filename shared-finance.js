@@ -1,8 +1,8 @@
-import {localDate,monthOf} from './finance.js?v=13';
-import {cycleDay,inPeriod,periodRange,periodKey,shiftMonth,dueDate} from './period.js?v=13';
-import {validatePayments,pendingPayments,fundingPlan} from './payments.js?v=13';
+import {localDate,monthOf} from './finance.js?v=14';
+import {cycleDay,inPeriod,periodRange,periodKey,shiftMonth,dueDate} from './period.js?v=14';
+import {validatePayments,pendingPayments,fundingPlan} from './payments.js?v=14';
 export const blankShared=()=>({version:1,cycleDay:26,safetyBuffer:10000,commitments:[],contributionPlans:[],openingBalance:0,startDate:localDate(),transactions:[]});
-// Una aportación puede hacerse unos días antes de que empiece el periodo al que corresponde.
+// Una aportación puede hacerse unos días antes de que empiece el mes al que corresponde.
 const belongs=(t,month,day)=>t.period?t.period===month:inPeriod(t.date,month,day);
 export function contributionPlan(data,uid,month){return (data.contributionPlans||[]).filter(p=>p.uid===uid&&p.start<=month).sort((a,b)=>a.start.localeCompare(b.start)).at(-1);}
 export function scheduledContributions(data,month){
@@ -11,7 +11,7 @@ export function scheduledContributions(data,month){
   const expected=[];
   for(const uid of new Set((data.contributionPlans||[]).map(p=>p.uid))){
     const plan=contributionPlan(data,uid,month);if(!plan||plan.end&&plan.end<month)continue;
-    expected.push({uid,amount:Object.hasOwn(plan.periodAmounts||{},month)?plan.periodAmounts[month]:plan.amount,name:'Aportación recurrente',date:dueDate(month,day,day)});
+    expected.push({uid,amount:Object.hasOwn(plan.periodAmounts||{},month)?plan.periodAmounts[month]:plan.amount,name:'Aportación mensual',date:dueDate(month,day,day)});
   }
   for(const row of pendingPayments(data.commitments||[],data.transactions,month,day).rows){
     const plan=fundingPlan(row.item,month);if(row.item.kind!=='loan'||row.unknown||plan?.memberUids.length!==2)continue;
@@ -78,5 +78,5 @@ export function sharedSummary(data,month){
   return {started,startBalance,contributions,income,expenses,periodSpending:expenses+pending.known,balance,tx,pending,unresolvedBefore,available:started?balance-pending.known:0};
 }
 export function personalContributions(ledgers,uid,month){
-  return ledgers.flatMap(({id,name,data})=>[...data.transactions,...(month?scheduledContributions(data,month):[])].filter(t=>t.type==='contribution'&&t.contributorUid===uid).map(t=>({id:`shared:${id}:${t.id}`,type:'shared',amount:t.amount,date:t.date,period:t.period||periodKey(t.date,cycleDay(data)),name:`${t.fundingLoanId||t.extraContributionId?t.name:t.automatic?'Aportación recurrente':t.name||'Aportación'} · ${name}`,category:'Cuenta compartida',link:id,principal:0,automatic:Boolean(t.automatic),contributionKind:t.fundingLoanId?'loan-extra':t.extraContributionId?'temporary-extra':t.automatic?'regular':'recorded'})));
+  return ledgers.flatMap(({id,name,data})=>[...data.transactions,...(month?scheduledContributions(data,month):[])].filter(t=>t.type==='contribution'&&t.contributorUid===uid).map(t=>({id:`shared:${id}:${t.id}`,type:'shared',amount:t.amount,date:t.date,period:t.period||periodKey(t.date,cycleDay(data)),name:`${t.fundingLoanId||t.extraContributionId?t.name:t.automatic?'Aportación mensual':t.name||'Aportación'} · ${name}`,category:'Cuenta compartida',link:id,principal:0,automatic:Boolean(t.automatic),contributionKind:t.fundingLoanId?'loan-extra':t.extraContributionId?'temporary-extra':t.automatic?'regular':'recorded'})));
 }

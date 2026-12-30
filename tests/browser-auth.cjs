@@ -6,6 +6,8 @@ async function go(p,name){
  if(!await target.isVisible()){const details=p.locator('details').filter({has:target}).last();if(await details.count())await details.locator(':scope > summary').click();}
  await p.getByRole('button',{name,exact:true}).click();
 }
+// Las secciones plegadas se abren para poder usar sus botones.
+exports.openAll=p=>p.evaluate(()=>{if(!document.querySelector('#modal').open)document.querySelectorAll('#content details').forEach(d=>{d.open=true;});});
 exports.go=go;
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const base='http://localhost:4174',authBase='http://127.0.0.1:9099',project='demo-bolsillo';

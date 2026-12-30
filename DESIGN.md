@@ -6,6 +6,7 @@ Interfaz de uso diario en móvil, legible con luz de día. Fondo verde gris clar
 - Mode: Operate. Responder cuánto queda y qué pagos están previstos.
 - Navegación con cuatro destinos: Mi mes, En común, Movimientos y Más. Las herramientas de presupuesto, préstamos, objetivos, nómina y ajustes se consultan desde Más.
 - Primera vista personal: lo que queda hasta cobrar, cuánto supone al día, dos acciones (gasto e ingreso) y movimientos recientes. Desglose, pagos, transferencias y ahorro plegados.
+- Lenguaje cotidiano: «mes», «pagos de cada mes» y «lo que pongo», no «periodo», «recurrente» ni «aportación habitual». Títulos que nombran la pantalla. Un número principal por pantalla y el resto plegado.
 - Interacción distintiva: la previsión se reconcilia con los pagos sin duplicar la reserva.
 - Formularios en modal accesible con etiquetas, validación y confirmación de borrado.
 - Animación solo al abrir el diálogo y ajustar barras; respetar movimiento reducido.

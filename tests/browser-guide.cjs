@@ -1,0 +1,18 @@
+// Guía inicial, ayuda y filtros con datos en memoria. Solo requiere el servidor local.
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/yoelm/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const assert=require('node:assert/strict'),auth=require('./browser-auth.cjs');let browser;
+const save=async p=>{await p.locator('#save-modal').click();await p.locator('#modal').waitFor({state:'hidden'});},step=(p,name)=>p.locator('.setup-guide').getByRole('button',{name,exact:true});
+(async()=>{browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',headless:true});const context=await browser.newContext({viewport:{width:320,height:800},serviceWorkers:'block',reducedMotion:'reduce'}),p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(8000);
+ const fits=async()=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ await auth.useMemory(context);await p.clock.setFixedTime(new Date('2026-12-28T10:00:00'));await p.goto('http://localhost:4174');await p.getByRole('heading',{name:'Empecemos por tu mes.'}).waitFor();await fits();
+ // Un ingreso sin marcar cambia el primer paso: elegir cuál es la nómina.
+ await p.getByRole('button',{name:'Añadir ingreso',exact:true}).click();await p.locator('[name=quick-kind]').selectOption('other');await p.locator('[name=quick-amount]').fill('1800');await save(p);await step(p,'Elegir mi nómina').click();await p.locator('.payroll-choice input').check();await save(p);await p.getByRole('heading',{name:'Te falta poco.'}).waitFor();
+ await step(p,'Añadir mis pagos de cada mes').click();assert.equal(await p.locator('[name=payment-kind]').inputValue(),'fixed');await p.locator('[name=payment-name]').fill('Móvil');await p.locator('[name=payment-amount]').fill('20');await save(p);assert.equal(await p.locator('.setup-step.done').count(),2);
+ await step(p,'Abrir la cuenta de casa').click();await p.locator('[data-action=shared-create]').click();await p.locator('[name=shared-name]').fill('Casa');await p.locator('[name=opening]').fill('100');await save(p);await fits();
+ await step(p,'Decir cuánto pongo cada mes').click();await p.locator('[name=contribution-amount]').fill('700');await save(p);await step(p,'Añadir los pagos de casa').click();await p.locator('[name=payment-name]').fill('Alquiler');await p.locator('[name=payment-amount]').fill('600');await save(p);await p.locator('.balance').filter({hasText:'200,00'}).waitFor();
+ await p.getByRole('button',{name:'Ocultar guía',exact:true}).click();await p.locator('.setup-guide').waitFor({state:'detached'});await p.reload();await p.getByRole('heading',{name:'Casa',exact:true}).waitFor();assert.equal(await p.locator('.setup-guide').count(),0);
+ await auth.go(p,'Mi mes');await p.locator('.balance').filter({hasText:'1080,00'}).waitFor();assert.equal(await p.locator('.setup-guide').count(),0);
+ await auth.go(p,'Movimientos');await p.getByRole('button',{name:'Cuenta de casa',exact:true}).click();assert.equal(await p.locator('#content .list-row').count(),1);await p.getByRole('button',{name:'Ingresos',exact:true}).click();assert.match(await p.locator('#content .panel').innerText(),/1800,00/);
+ await auth.go(p,'Más');assert.equal(await p.locator('.month-control').isVisible(),false);await p.getByRole('button',{name:'Cómo funciona',exact:true}).click();await p.getByRole('heading',{name:'Tu mes va de nómina a nómina'}).waitFor();await fits();
+ assert.deepEqual(errors,[]);await browser.close();console.log('PASS guía inicial, ocultar guía, ayuda y filtros.');
+})().catch(async error=>{console.error(error);await browser?.close();process.exit(1);});
