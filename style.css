@@ -106,3 +106,7 @@ button.movement-line{width:100%;text-align:left;color:inherit;cursor:pointer;fon
 @media(min-width:601px){.cash-actions .wide-action{flex:0 0 auto}}
 .shortfall-note{margin:14px 2px 0;font-size:13px;line-height:1.55;color:#6b4a0c}.shortfall-note+.month-card{margin-top:20px}
 .payment-item{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}.payment-item .payment-line{flex:1;min-width:0;border-bottom:0}.payment-item .payment-edit{flex-shrink:0;min-height:44px;padding:0 4px;margin:0}
+.saving-card{display:flex;align-items:center;gap:18px;background:#f1f6e9;border:1px solid #d6e2ca;border-radius:14px;padding:20px 22px;margin:20px 0}.saving-card>div{flex:1;min-width:0}.saving-card h2{font-size:18px;margin-bottom:6px}.saving-card p{font-size:13px;line-height:1.55;color:#4d5f4a}.saving-card details{font-size:13px;margin-top:6px}.saving-card summary{cursor:pointer;color:#436036;min-height:32px;display:flex;align-items:center}
+.compare-note{font-size:13px;line-height:1.55;color:#4d5f5a;margin:0 0 8px}.due-summary{font-size:13px;color:#4d5f5a;margin:4px 0 8px}
+.spend-group{border-bottom:1px solid var(--line)}.spend-group>summary{display:flex;align-items:center;gap:12px;min-height:58px;cursor:pointer;list-style:none}.spend-group>summary::-webkit-details-marker{display:none}.spend-group>summary .line-copy{flex:1;min-width:0}.spend-group .movement-line{padding-left:14px}.spend-group>.movement-line:last-child{border-bottom:0}
+@media(max-width:600px){.saving-card{flex-direction:column;align-items:stretch;padding:18px}}

@@ -1,0 +1,25 @@
+// Recomendación de ahorro, compras por categoría, fechas de cobro y comparación. Solo requiere el servidor local.
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/yoelm/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const assert=require('node:assert/strict'),path=require('node:path'),auth=require('./browser-auth.cjs');const output=path.resolve(__dirname,'../test-results');let browser;
+(async()=>{browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',headless:true});const context=await browser.newContext({viewport:{width:390,height:900},serviceWorkers:'block',reducedMotion:'reduce'}),p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(8000);
+ await auth.useMemory(context);await p.clock.setFixedTime(new Date('2027-01-10T10:00:00'));await p.goto('http://localhost:4174');await p.getByRole('heading',{name:'Empecemos por tu mes.'}).waitFor();
+ const save=async()=>{await p.locator('#save-modal').click();await p.locator('#modal').waitFor({state:'hidden'});},card=()=>p.locator('.saving-card'),seed=data=>p.evaluate(d=>{const k='mem:personal',r=JSON.parse(sessionStorage.getItem(k)||'{"schema":2,"revision":0}');r.payload=JSON.stringify(d);r.revision++;sessionStorage.setItem(k,JSON.stringify(r));},data);
+ const t=(id,type,name,amount,date,extra={})=>({id,type,name,amount,date,category:'',link:'',principal:0,...extra}),pay=(id,name,kind,amount,day,periodAmounts={})=>({id,name,kind,amount,day,start:'2026-12',end:'',periodAmounts});
+ const data={version:1,cycleDay:26,safetyBuffer:10000,setupDone:true,plans:{},fixed:[],loans:[],goals:[],commitments:[],transactions:[t('n','income','Nómina',200000,'2026-12-28',{payroll:'2027-01'})]};
+ // Sin historial ya da una cifra, y al apuntarla no insiste.
+ await seed(data);await p.reload();await card().waitFor();assert.match(await card().innerText(),/Podrías ahorrar 200,00/);await card().getByRole('button',{name:'Ya lo he apartado'}).click();assert.equal(await p.locator('[name=save-amount]').inputValue(),'200');await save();assert.match(await card().innerText(),/Ya has apartado 200,00/);assert.match(await p.locator('.balance').innerText(),/1800,00/);
+ // Se puede corregir después aunque no haya objetivos.
+ await p.locator('.activity-section').getByRole('button',{name:'Editar Ahorro',exact:true}).click();await p.locator('[name=amount]').fill('150');await save();assert.match(await card().innerText(),/te faltan 50,00/);
+ // Con historial, una tarjeta sin importe se estima y los pagos salen por fecha.
+ data.transactions=[t('n0','income','Nómina',200000,'2026-11-27',{payroll:'2026-12'}),...data.transactions,t('a','variable','Súper',31000,'2026-11-29',{category:'Comida'}),t('b','variable','Súper',5000,'2026-12-29',{category:'Comida'}),t('c','variable','Cine',30000,'2027-01-04',{category:'Ocio'}),t('d','variable','Fruta',1000,'2027-01-05',{category:'Comida'})];
+ data.commitments=[pay('v','Visa','card',null,20,{'2026-12':12000}),pay('g','Gimnasio','fixed',3000,12),pay('m','Móvil','fixed',2000,2)];
+ await seed(data);await p.reload();await card().waitFor();assert.match(await card().innerText(),/Podrías ahorrar/);await card().locator('summary').click();assert.match(await card().innerText(),/120,00.*recibos que aún no tienen importe y 100,00/);assert.match(await p.locator('.compare-note').innerText(),/Llevas 50,00.*más en compras.*Ocio/);
+ await p.locator('#personal-purchases > summary').click();assert.deepEqual(await p.locator('#personal-purchases .spend-group > summary strong:first-child').allInnerTexts(),['Ocio','Comida']);await p.locator('.spend-group').nth(1).locator('summary').click();assert.equal(await p.locator('.spend-group').nth(1).locator('.movement-line').count(),2);
+ await p.locator('#personal-payments-detail > summary').click();const lines=await p.locator('#personal-payments-detail .payment-line').allInnerTexts();assert.match(lines[0],/Móvil[^]*Tocaba el 2 ene/);assert.match(lines[1],/Gimnasio[^]*En 2 días/);assert.match(lines[2],/Visa[^]*El 20 ene/);assert.match(await p.locator('.due-summary').innerText(),/30,00.*aún no tiene importe/);
+ for(const width of [320,390,1440]){await p.setViewportSize({width,height:900});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'ancho '+width);}
+ await p.setViewportSize({width:390,height:900});await p.waitForTimeout(300);await p.screenshot({path:path.join(output,'saving.png'),fullPage:true});
+ await p.locator('[data-action=quick-expense]').first().click();await p.screenshot({path:path.join(output,'categories.png')});await p.locator('#close-modal').click();
+ // Sin ningún dato de la tarjeta, pide el importe en vez de inventarlo.
+ data.commitments[0].periodAmounts={};await seed(data);await p.reload();await card().waitFor();assert.match(await card().innerText(),/1 pago sin importe/);
+ assert.deepEqual(errors,[]);await browser.close();console.log('PASS recomendación de ahorro, compras por categoría, fechas de cobro y comparación con el mes anterior.');
+})().catch(async error=>{console.error(error);await browser?.close();process.exit(1);});

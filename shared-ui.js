@@ -1,14 +1,14 @@
-import {loanPrincipal} from './payments.js?v=26';
-import {applyHistoricalDate,bindHistoricalDate} from './shared-history-ui.js?v=26';
-import {createSharedPlanning,createExtraContributionUI} from './planning-ui.js?v=26';
-import {commonView} from './simple-shared.js?v=26';
-import {createPaymentUI} from './payment-ui.js?v=26';
-import {cycleDay,cycleOf,inPeriod,periodRange,periodLabel,periodKey,monthName,shiftMonth} from './period.js?v=26';
-import {glyph,categories,shortDate} from './visuals.js?v=26';
-import {createAccountStore} from './account-store.js?v=26';
-import {moveOpening,sharePayrolls,blankShared,validateShared,sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=26';
-import {localDate,euros,cents} from './finance.js?v=26';
-import {friendlyError} from './auth-ui.js?v=26';
+import {loanPrincipal} from './payments.js?v=27';
+import {applyHistoricalDate,bindHistoricalDate} from './shared-history-ui.js?v=27';
+import {createSharedPlanning,createExtraContributionUI} from './planning-ui.js?v=27';
+import {commonView} from './simple-shared.js?v=27';
+import {createPaymentUI} from './payment-ui.js?v=27';
+import {cycleDay,cycleOf,inPeriod,periodRange,periodLabel,periodKey,monthName,shiftMonth} from './period.js?v=27';
+import {glyph,categories,shortDate} from './visuals.js?v=27';
+import {createAccountStore} from './account-store.js?v=27';
+import {moveOpening,sharePayrolls,blankShared,validateShared,sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=27';
+import {localDate,euros,cents} from './finance.js?v=27';
+import {friendlyError} from './auth-ui.js?v=27';
 
 export function createSharedFeature({user,service,ui,onChange,personalContext}){
   const {esc,money,head,button,row,empty,field,select,amountField,dialog,confirmAction,toast,download,showCurrentMonth=()=>{}}=ui;
@@ -98,5 +98,5 @@ export function createSharedFeature({user,service,ui,onChange,personalContext}){
     if(action==='shared-export')download(JSON.stringify({kind:'bolsillo-shared',householdId:a.id,name:a.name,memberEmails:a.memberEmails,ledger:store.state.data},null,2),`bolsillo-cuenta-compartida-${localDate()}.json`);
   }
   start();
-  return {syncPayrolls,view,action,stop,retry,personalReady,personalMovements,pendingNotice,select(id){if(accounts.some(a=>a.id===id)){selectedId=id;publish();}},setOnline(value){for(const store of ledgers.values())store.setOnline(value);},get loaded(){return loadedAccounts&&loadedInvites;},get accountCount(){return accounts.length;},get inviteCount(){return invitations.length;},get cycle(){return cycleOf(ledgers.get(selectedId)?.state.data);},get sharedStatus(){return accounts.map(a=>{const state=ledgers.get(a.id)?.state;return state?.ready?{data:state.data,id:a.id}:null;}).filter(Boolean);},get saving(){return [...ledgers.values()].some(s=>s.state.saving);}};
+  return {syncPayrolls,view,action,stop,retry,personalReady,personalMovements,pendingNotice,select(id){if(accounts.some(a=>a.id===id)){selectedId=id;publish();}},setOnline(value){for(const store of ledgers.values())store.setOnline(value);},get loaded(){return loadedAccounts&&loadedInvites;},get accountCount(){return accounts.length;},get inviteCount(){return invitations.length;},get cycle(){return cycleOf(ledgers.get(selectedId)?.state.data);},get sharedStatus(){return accounts.map(a=>{const state=ledgers.get(a.id)?.state;return state?.ready?{data:state.data,id:a.id,members:a.memberUids.length}:null;}).filter(Boolean);},get saving(){return [...ledgers.values()].some(s=>s.state.saving);}};
 }

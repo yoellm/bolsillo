@@ -47,4 +47,6 @@ const shortDay=s=>new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short'})
 export const isOpen=(month,cycle)=>typeof cycle!=='number'&&Boolean(cycle.starts[month])&&!cycle.starts[shiftMonth(month,1)]&&!Object.keys(cycle.starts).some(k=>k>month);
 export function periodLabel(month,cycle=26){const {start,end}=periodRange(month,cycle);return isOpen(month,cycle)?`${shortDay(start)} — hasta cobrar`:`${shortDay(start)} — ${shortDay(addDays(end,-1))}`;}
 export const monthName=month=>{const text=new Intl.DateTimeFormat('es-ES',{month:'long',year:'numeric'}).format(new Date(month+'-15T12:00:00'));return text[0].toUpperCase()+text.slice(1);};
+// Día real de cobro dentro del periodo elegido.
+export function chargeDate(month,day,cycle=26){return [shiftMonth(month,-1),month].map(m=>dueDate(m,day,1)).find(date=>inPeriod(date,month,cycle))||dueDate(month,day,cycle);}
 export function dueDate(month,day,cycle=26){cycle=dayOf(cycle);const dueMonth=cycle>1&&day>=cycle?shiftMonth(month,-1):month,[y,m]=dueMonth.split('-').map(Number),last=new Date(Date.UTC(y,m,0)).getUTCDate();return `${dueMonth}-${String(Math.min(day,last)).padStart(2,'0')}`;}
