@@ -1,0 +1,20 @@
+// Préstamos comunes a medias, con datos en memoria y fecha simulada. Solo requiere el servidor local.
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/yoelm/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),auth=require('./browser-auth.cjs');
+const output=path.resolve(__dirname,'../test-results');fs.mkdirSync(output,{recursive:true});let browser;
+const act=(p,name)=>p.locator(`[data-action="${name}"]:visible`).first().click(),save=async p=>{await p.locator('#save-modal').click();await p.locator('#modal').waitFor({state:'hidden'});},balance=(p,n)=>p.locator('.balance').filter({hasText:n}).waitFor();
+(async()=>{browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',headless:true});const context=await browser.newContext({viewport:{width:390,height:900},serviceWorkers:'block',reducedMotion:'reduce'}),p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(8000);
+ await auth.useMemory(context);await p.clock.setFixedTime(new Date('2026-12-28T10:00:00'));await p.goto('http://localhost:4174');await p.getByRole('heading',{name:'Empecemos por tu mes.'}).waitFor();
+ await act(p,'quick-payroll');await p.locator('[name=quick-amount]').fill('2000');await save(p);
+ await auth.go(p,'En común');await act(p,'shared-create');await p.locator('[name=shared-name]').fill('Casa');await p.locator('[name=opening]').fill('0');await p.locator('[name=startDate]').fill('2026-12-26');await save(p);
+ // Con una sola persona se explica que falta invitar a la pareja.
+ await act(p,'shared-pay-split');assert.match(await p.locator('#payment-loan-fields').innerText(),/Invita a tu pareja/);await p.locator('#cancel-modal').click();
+ await p.evaluate(()=>{const list=JSON.parse(sessionStorage.getItem('mem:accounts'));list[0].memberUids.push('bob');list[0].memberEmails.bob='bob@example.test';sessionStorage.setItem('mem:accounts',JSON.stringify(list));});await p.reload();await p.getByRole('heading',{name:'Casa',exact:true}).waitFor();
+ for(const [name,amount,total] of [['Coche','200','5000'],['Reforma','101','3000']]){await act(p,'shared-pay-split');assert.equal(await p.locator('[name=payment-kind]').inputValue(),'loan');assert.equal(await p.locator('[name=payment-funding]').inputValue(),'half');await p.locator('[name=payment-name]').fill(name);await p.locator('[name=payment-amount]').fill(amount);await p.locator('[name=payment-balance]').fill(total);if(name==='Reforma'){assert.match(await p.locator('#payment-funding-preview').innerText(),/50,50/);await p.screenshot({path:path.join(output,'loan-split-form.png')});}await save(p);}
+ // Las dos mitades cubren la cuota: la cuenta común queda igual y cada uno paga 150,50.
+ await balance(p,'0,00');await p.setViewportSize({width:320,height:900});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await p.setViewportSize({width:390,height:900});await p.screenshot({path:path.join(output,'loan-split-shared.png'),fullPage:true});
+ await auth.go(p,'Mi mes');assert.equal(await p.locator('#month').inputValue(),'2027-01');await balance(p,'1849,50');assert.equal(await p.locator('#personal-transfers .movement-line').count(),2);
+ // La siguiente nómina llega el 29 de enero: enero no carga la mitad de febrero y febrero la descuenta una vez.
+ await p.clock.setFixedTime(new Date('2027-01-29T10:00:00'));await p.reload();await p.getByRole('heading',{name:'Casa',exact:true}).waitFor();await auth.go(p,'Mi mes');await balance(p,'1849,50');await act(p,'quick-payroll');await p.locator('[name=quick-amount]').fill('2000');await save(p);assert.equal(await p.locator('#month').inputValue(),'2027-02');await balance(p,'1849,50');await p.locator('#prev-month').click();await balance(p,'1849,50');
+ assert.deepEqual(errors,[]);await browser.close();console.log('PASS préstamos comunes a medias: acceso directo, reparto, varios préstamos y descuento único por nómina.');
+})().catch(async error=>{console.error(error);await browser?.close();process.exit(1);});
