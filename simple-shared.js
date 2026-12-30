@@ -1,10 +1,10 @@
-import {extraContributionsHTML} from './planning-ui.js?v=16';
-import {contributionPlan} from './shared-finance.js?v=16';
-import {sharedSummary} from './shared-finance.js?v=16';
-import {cycleDay,periodLabel} from './period.js?v=16';
-import {localDate} from './finance.js?v=16';
-import {savingAdvice} from './saving-advice.js?v=16';
-import {glyph,categories,categoryIcon,shortDate} from './visuals.js?v=16';
+import {extraContributionsHTML} from './planning-ui.js?v=17';
+import {contributionPlan} from './shared-finance.js?v=17';
+import {sharedSummary} from './shared-finance.js?v=17';
+import {cycleDay,periodLabel} from './period.js?v=17';
+import {localDate} from './finance.js?v=17';
+import {savingAdvice} from './saving-advice.js?v=17';
+import {glyph,categories,categoryIcon,shortDate} from './visuals.js?v=17';
 export function setupGuide(title,steps,hideAction,{button,esc}){
  if(steps.every(([done])=>done))return '';
  const next=steps.findIndex(([done])=>!done);
