@@ -1,10 +1,10 @@
-import {extraContributionsHTML} from './planning-ui.js?v=21';
-import {contributionPlan} from './shared-finance.js?v=21';
-import {sharedSummary} from './shared-finance.js?v=21';
-import {cycleDay} from './period.js?v=21';
-import {localDate} from './finance.js?v=21';
-import {savingAdvice} from './saving-advice.js?v=21';
-import {glyph,categoryIcon,shortDate} from './visuals.js?v=21';
+import {extraContributionsHTML} from './planning-ui.js?v=22';
+import {contributionPlan} from './shared-finance.js?v=22';
+import {sharedSummary} from './shared-finance.js?v=22';
+import {cycleDay} from './period.js?v=22';
+import {localDate} from './finance.js?v=22';
+import {savingAdvice} from './saving-advice.js?v=22';
+import {glyph,categoryIcon,shortDate} from './visuals.js?v=22';
 // Una fila del mes: el importe a la vista y, al tocarla, su detalle.
 export function monthLine(id,label,value,sign,money,detail){return `<details class="month-line" id="${id}"><summary><span>${label}</span><strong>${sign&&value?sign+' ':''}${money(value)}</strong></summary><div class="month-detail">${detail}</div></details>`;}
 // Los pagos sin importe se preguntan aquí mismo; un toque abre solo ese pago.
@@ -30,7 +30,7 @@ export function commonView({month,ui,accounts,invitations,selectedId,user,error,
  const steps=[[account.memberUids.length>1||Boolean(account.inviteId),'shared-invite','Invitar a mi pareja','Verá esta cuenta en su Bolsillo. Lo tuyo sigue siendo privado.'],[Boolean(contributionPlan(data,user.uid,month)),'shared-contribution-plan','Decir cuánto pongo cada mes','Se descuenta de tu mes y entra aquí.'],[Boolean(data.commitments?.length),'shared-pay-add','Añadir los pagos de casa','Alquiler, luz, agua, préstamos… una sola vez.']];
  const setup=data.setupDone?'':setupGuide('Preparad la cuenta de casa.',steps,'shared-setup-hide',ui);
  const line=t=>`<button class="list-row movement-line" data-action="${t.extraContributionId?'shared-extra-period':t.fundingLoanId?'shared-pay-amount':t.automatic?'shared-contribution-period':'shared-edit-move'}" data-id="${esc(t.extraContributionId||t.fundingLoanId|| (t.automatic?t.contributorUid:t.id))}" aria-label="Editar ${esc(t.name)}"><span class="category-symbol ${t.type==='expense'?'':'incoming'}">${glyph(t.type==='contribution'?'shared':t.type==='income'?'down':categoryIcon(t.category||t.name))}</span><span class="line-copy"><strong>${esc(t.name)}</strong><small>${shortDate(t.date)}${t.type==='contribution'?' · '+esc(alias(t.contributorUid))+(t.automatic?' · Automática':''):t.category?' · '+esc(t.category):''}${t.date<data.startDate&&t.includedInOpeningBalance?' · Ya incluido en el saldo de referencia':''}</small></span><strong class="row-amount ${t.type==='expense'?'':'positive'}">${t.type==='expense'?'−':'+'}${money(t.amount)}</strong>${glyph('chevron')}</button>`;
- return heading+invites+`${setup}<section class="cash-surface personal-cash"><div class="cash-main"><span class="cash-label">Quedan en la cuenta de casa</span><strong class="balance ${s.available<0?'negative':''}">${s.started?money(s.available):'—'}</strong><p>${s.started?'Ya descontados los pagos de este mes.':`El saldo de referencia empieza el ${esc(data.startDate)}. Lo anterior es solo historial.`}</p><div class="cash-actions">${button('shared-add-expense',glyph('plus')+' Añadir gasto','light-button')}${button('shared-contribution-period',glyph('up')+' Lo que pongo','shared-outline')}</div></div></section>
+ return heading+invites+`${setup}<section class="cash-surface personal-cash"><div class="cash-main"><span class="cash-label">Quedan en la cuenta de casa</span><strong class="balance ${s.available<0?'negative':''}">${s.started?money(s.available):'—'}</strong><p>${s.started?'Ya descontados los pagos de este mes.':`El saldo de referencia empieza el ${esc(data.startDate)}. Lo anterior es solo historial.`}</p><div class="cash-actions">${button('shared-add-expense',glyph('plus')+' Añadir gasto','light-button')}${button('shared-contribution-period',glyph('up')+' Lo que pongo','shared-outline')}${button('shared-pay-add',glyph('card')+' Tarjeta, recibo o préstamo','shared-outline wide-action')}</div></div></section>
  ${askAmounts(s.pending.rows,'shared-pay',ui)}${s.unresolvedBefore?`<p class="field-help">${s.unresolvedBefore===1?'Falta 1 importe':`Faltan ${s.unresolvedBefore} importes`} de meses anteriores. Cambia de mes arriba para ponerlo.</p>`:''}
  <section class="month-card"><h2>Así va el mes</h2>
  ${monthLine('shared-sum','Había al empezar',s.startBalance+historic,'',money,`${data.lastBalanceCheck?'<p class="field-help">Última comprobación: '+money(data.lastBalanceCheck.amount)+' el '+esc(data.lastBalanceCheck.date)+'</p>':''}${button('shared-check-balance','Comprobar saldo con el banco','text-button')}${button('shared-edit-opening','Editar saldo inicial','text-button')}`)}
