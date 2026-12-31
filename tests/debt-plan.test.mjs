@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {debtPlan,openLoans,paidAhead,simulateDebts} from '../debt-plan.js';
+import {debtPlan,openLoans,paidAhead,simulateDebts,tryDebts} from '../debt-plan.js';
 const loan=(id,left,quota,rate=0,extra={})=>({id,name:id,accountId:'',place:'',left,quota,rate,periodAmounts:{},start:'2026-01',now:'2027-01',due:false,share:1,...extra}),done=(r,id)=>r.order.find(l=>l.id===id).done;
 test('sin adelantar nada, cada préstamo termina cuando toca',()=>{
  const r=simulateDebts([loan('a',30000,10000),loan('b',100000,20000)],{rollover:false});assert.equal(done(r,'a'),3);assert.equal(done(r,'b'),5);assert.equal(r.months,5);assert.equal(r.interest,0);
@@ -38,4 +38,14 @@ test('lee los préstamos vivos y lo adelantado este mes',()=>{
  const data={cycleDay:26,transactions:[],commitments:[item('a'),item('fin',{end:'2026-12'}),item('pagado',{settled:true}),{...item('luz'),kind:'variable'},item('b',{day:20,fundingPlans:[{start:'2026-12',memberUids:['yo','ella']}],amortizations:[{date:'2027-01-08',amount:3001,from:'half'},{date:'2027-01-08',amount:500,from:'mine',by:'yo'},{date:'2027-01-08',amount:700,from:'mine',by:'ella'},{date:'2026-11-08',amount:900,from:'mine',by:'yo'}]})]};
  const list=openLoans(data,{today:'2027-01-10',accountId:'h',uid:'yo'});assert.deepEqual(list.map(l=>[l.id,l.left,l.due,l.share]),[['a',50000,false,0],['b',50000,true,.5]]);
  assert.equal(paidAhead(data,{today:'2027-01-10',cycle:26,shared:true,uid:'yo'}),2000);assert.equal(paidAhead({commitments:[{amortizations:[{date:'2027-01-08',amount:300},{date:'2027-01-08',amount:50,from:'none'}]}]},{today:'2027-01-10',cycle:26}),300);
+});
+test('meter más dinero se compara con pagar solo las cuotas',()=>{
+ const list=[loan('a',120000,10000)];assert.deepEqual([0,10000,20000].map(amount=>tryDebts(list,{amount}).plan.months),[12,6,4]);assert.equal(tryDebts(list,{amount:10000}).sooner,6);
+ const once=tryDebts(list,{mode:'once',amount:50000});assert.equal(once.plan.months,7);assert.equal(once.used,50000);assert.equal(tryDebts(list,{mode:'once',amount:900000}).used,120000);
+ assert.equal(tryDebts([loan('luego',5000,1000,0,{start:'2027-03'})],{mode:'once',amount:1000}).used,0);
+ const cost=[loan('x',1000000,44321,6)];assert.ok(tryDebts(cost,{amount:20000}).cheaper>tryDebts(cost,{amount:5000}).cheaper);
+});
+test('un préstamo al 0 % no es lo mismo que uno sin interés apuntado',()=>{
+ const item=extra=>({id:'a',name:'a',kind:'loan',amount:1000,day:5,start:'2026-12',end:'',periodAmounts:{},balance:5000,balanceDate:'2027-01-09',rate:0,...extra}),known=extra=>openLoans({cycleDay:26,transactions:[],commitments:[item(extra)]},{today:'2027-01-10'})[0].rateKnown;
+ assert.deepEqual([known({}),known({rateKnown:true}),known({rate:4})],[false,true,true]);
 });

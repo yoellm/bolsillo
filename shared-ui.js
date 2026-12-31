@@ -1,14 +1,14 @@
-import {loanPrincipal} from './payments.js?v=30';
-import {applyHistoricalDate,bindHistoricalDate} from './shared-history-ui.js?v=30';
-import {createSharedPlanning,createExtraContributionUI} from './planning-ui.js?v=30';
-import {commonView} from './simple-shared.js?v=30';
-import {createPaymentUI} from './payment-ui.js?v=30';
-import {cycleDay,cycleOf,inPeriod,periodRange,periodLabel,periodKey,monthName,shiftMonth} from './period.js?v=30';
-import {glyph,categoryPicker,shortDate} from './visuals.js?v=30';
-import {createAccountStore} from './account-store.js?v=30';
-import {moveOpening,sharePayrolls,blankShared,validateShared,sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=30';
-import {localDate,euros,cents} from './finance.js?v=30';
-import {friendlyError} from './auth-ui.js?v=30';
+import {loanPrincipal} from './payments.js?v=31';
+import {applyHistoricalDate,bindHistoricalDate} from './shared-history-ui.js?v=31';
+import {createSharedPlanning,createExtraContributionUI} from './planning-ui.js?v=31';
+import {commonView} from './simple-shared.js?v=31';
+import {createPaymentUI} from './payment-ui.js?v=31';
+import {cycleDay,cycleOf,inPeriod,periodRange,periodLabel,periodKey,monthName,shiftMonth} from './period.js?v=31';
+import {glyph,categoryPicker,shortDate} from './visuals.js?v=31';
+import {createAccountStore} from './account-store.js?v=31';
+import {moveOpening,sharePayrolls,blankShared,validateShared,sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=31';
+import {localDate,euros,cents} from './finance.js?v=31';
+import {friendlyError} from './auth-ui.js?v=31';
 
 export function createSharedFeature({user,service,ui,onChange,personalContext}){
   const {esc,money,head,button,row,empty,field,select,amountField,dialog,confirmAction,toast,download,showCurrentMonth=()=>{}}=ui;
@@ -73,7 +73,7 @@ export function createSharedFeature({user,service,ui,onChange,personalContext}){
     dialog(who+(regular?' de cada mes':' de este mes'),fields,f=>{ensureOnline();const next=structuredClone(state.data);next.contributionPlans=next.contributionPlans||[];if(regular){const start=f.get('contribution-start'),at=next.contributionPlans.findIndex(p=>p.uid===uid&&p.start===start),existing=next.contributionPlans[at],entry={uid,amount:cents(f.get('contribution-amount')),start,end:f.get('contribution-end'),periodAmounts:existing?.periodAmounts||{}};if(at<0)next.contributionPlans.push(entry);else next.contributionPlans[at]=entry;}else {const target=contributionPlan(next,uid,month);if(f.get('contribution-mode')==='restore')delete target.periodAmounts[month];else target.periodAmounts[month]=cents(f.get('contribution-amount'));}return store.save(next,state.revision);},regular?'Guardar aportación':'Guardar solo este mes');
   }
   function action(action,id,month,category){
-    if(action.startsWith("shared-pay-")){paymentUI.action(action,id,month);return;}
+    if(action.startsWith("shared-pay-"))return paymentUI.action(action,id,month);
     if(action==="shared-category"){const input=document.querySelector("[name=shared-category]");if(input){const concept=document.querySelector("[name=shared-concept]");if(!concept.value||concept.value===input.value)concept.value=category;input.value=category;document.querySelectorAll("[data-action=shared-category]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.category===category)));}return;}
     if(action==='shared-retry'){retry();return;}
     if(action==='shared-create'){create();return;}

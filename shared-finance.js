@@ -1,6 +1,6 @@
-import {localDate,monthOf} from './finance.js?v=30';
-import {cycleOf,inPeriod,periodRange,periodKey,shiftMonth,dueDate} from './period.js?v=30';
-import {validatePayments,pendingPayments,fundingPlan} from './payments.js?v=30';
+import {localDate,monthOf} from './finance.js?v=31';
+import {cycleOf,inPeriod,periodRange,periodKey,shiftMonth,dueDate} from './period.js?v=31';
+import {validatePayments,pendingPayments,fundingPlan} from './payments.js?v=31';
 export const blankShared=()=>({version:1,cycleDay:26,safetyBuffer:10000,commitments:[],contributionPlans:[],openingBalance:0,startDate:localDate(),transactions:[]});
 // Una aportación puede hacerse unos días antes de que empiece el mes al que corresponde.
 const belongs=(t,month,day)=>t.period?t.period===month:inPeriod(t.date,month,day);
