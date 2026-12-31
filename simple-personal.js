@@ -1,10 +1,11 @@
-import {glyph,categoryIcon,shortDate} from './visuals.js?v=27';
-import {comparisonText,compareSpending} from './spending.js?v=27';
-import {cycleOf,daysBetween,inPeriod,isOpen,periodLabel,periodRange,shiftMonth,usualStart} from './period.js?v=27';
-import {localDate} from './finance.js?v=27';
-import {guessPending,savingAdvice} from './saving-advice.js?v=27';
-import {sharedSummary} from './shared-finance.js?v=27';
-import {askAmounts,spendingDetail,monthLine,setupGuide} from './simple-shared.js?v=27';
+import {glyph,categoryIcon,shortDate} from './visuals.js?v=28';
+import {comparisonText,compareSpending} from './spending.js?v=28';
+import {cycleOf,daysBetween,inPeriod,isOpen,periodLabel,periodRange,shiftMonth,usualStart} from './period.js?v=28';
+import {localDate} from './finance.js?v=28';
+import {guessPending,savingAdvice} from './saving-advice.js?v=28';
+import {notAsked,dueNotice,dueSoon,habitButtons,habits} from './everyday.js?v=28';
+import {sharedSummary} from './shared-finance.js?v=28';
+import {askAmounts,spendingDetail,monthLine,setupGuide} from './simple-shared.js?v=28';
 // La cantidad recomendada, a la vista y con un botón para apuntarla.
 function savingCard(advice,{guess,missing,ownUnknown,saved},{money,button}){
  if(advice.status==='pending')return `<section class="saving-card"><div><h2>¿Cuánto puedo ahorrar?</h2><p>${advice.message}</p></div>${button(ownUnknown?'personal-show-payments':'goto-shared',ownUnknown?'Poner mis importes':'Poner los de casa','secondary')}</section>`;
@@ -37,9 +38,12 @@ export function personalView({data,month,summary:s,ready,shared,ui,paymentView})
   :setup?'':!payrollKnown&&s.actualIncome?notice('¿Qué día cobraste?','Indica cuál de tus ingresos es la nómina y tu mes empezará ese día.','personal-cycle','Elegir mi nómina')
   :!s.actualIncome?notice('Falta tu nómina.','Aún no has registrado el cobro de este mes: el cálculo usa tus ingresos previstos.','quick-payroll','Añadir mi nómina'):'';
  const daily=ready&&current&&!late&&s.available>0&&daysLeft>1?`<p class="daily-money"><strong>${money(Math.floor(s.available/daysLeft))} al día</strong> durante ${daysLeft} días${open?`, si cobras hacia el ${day(expected)}`:''}.</p>`:'';
- return head('Mi mes','')+(shared?.pendingNotice()||'')+setup+payday+
- `<section class="cash-surface personal-cash"><div class="cash-main"><span class="cash-label">${!current?'Resultado de este mes':open||late?'Te quedan hasta cobrar':'Te quedan para este mes'}</span><strong class="balance ${s.available<0?'negative':''}">${ready?money(s.available):'—'}</strong>${daily||'<p>Ya descontados tus pagos, la cuenta de casa y el ahorro.</p>'}<div class="cash-actions">${button('quick-expense',glyph('plus')+' Añadir gasto','light-button')}${button('quick-income',glyph('down')+' Añadir ingreso','shared-outline')}${button('personal-pay-add',glyph('card')+' Tarjeta, recibo o préstamo','shared-outline wide-action')}</div></div></section>
- ${askAmounts(s.pending.rows,'personal-pay',ui)}${unknown-s.pending.unknown?`<button class="pending-strip" data-action="goto-shared"><span>${glyph('plan')} Faltan importes en la cuenta de casa</span><strong>Ver ${glyph('chevron')}</strong></button>`:''}
+ // Lo que se cobra estos días, también en la cuenta de casa.
+ const due=ready&&current?[...dueSoon(data,cycle,today).map(r=>({...r,id:r.item.id,action:!r.current?'personal-show-payments':r.kind==='commitment'?'personal-pay-amount':'recurring-period',extra:`data-kind="${r.kind}"`})),...(shared?.sharedStatus||[]).filter(a=>a.data).flatMap(a=>dueSoon(a.data,cycleOf(a.data),today).map(r=>({...r,id:a.id,action:'open-shared',place:'En la cuenta de casa'})))].sort((a,b)=>a.date.localeCompare(b.date)):[];
+ const usual=ready&&current?habits(data.transactions,t=>t.type==='variable',today):[];
+ return head('Mi mes','')+(shared?.pendingNotice()||'')+setup+payday+dueNotice(due,today,ui)+
+ `<section class="cash-surface personal-cash"><div class="cash-main"><span class="cash-label">${!current?'Resultado de este mes':open||late?'Te quedan hasta cobrar':'Te quedan para este mes'}</span><strong class="balance ${s.available<0?'negative':''}">${ready?money(s.available):'—'}</strong>${daily||'<p>Ya descontados tus pagos, la cuenta de casa y el ahorro.</p>'}<div class="cash-actions">${button('quick-expense',glyph('plus')+' Añadir gasto','light-button')}${button('quick-income',glyph('down')+' Añadir ingreso','shared-outline')}${button('personal-pay-add',glyph('card')+' Tarjeta, recibo o préstamo','shared-outline wide-action')}</div>${habitButtons(usual,'quick-habit',ui)}</div></section>
+ ${askAmounts(notAsked(s.pending.rows,due),'personal-pay',ui)}${unknown-s.pending.unknown?`<button class="pending-strip" data-action="goto-shared"><span>${glyph('plan')} Faltan importes en la cuenta de casa</span><strong>Ver ${glyph('chevron')}</strong></button>`:''}
  ${ready&&current&&s.actualIncome?savingCard(advice,{guess:guess.amount,missing,ownUnknown:guess.unknown,saved:s.saved},ui):''}
  ${s.income||payments||purchases||s.shared||s.saving?`<section class="month-card"><h2>Así va tu mes</h2>${comparison?`<p class="compare-note">${esc(comparison)}</p>`:''}
  ${monthLine('personal-sum','Has cobrado',payroll+expectedIncome,'+',money,`${payrolls.map(incomeRow).join('')}${expectedIncome?`<p class="field-help">${money(expectedIncome)} es dinero previsto que aún no has cobrado.</p>`:''}${payrolls.length?'':`<p class="field-help">${others.length?'Ninguno de tus ingresos de este mes está marcado como nómina.':'Aún no has registrado tu nómina de este mes.'}</p>`}${payrolls.length||others.length?'':button('quick-payroll','+ Añadir mi nómina','text-button')}${button('personal-cycle',payrolls.length||!others.length?'Mi nómina':'Elegir mi nómina','text-button')}`)}

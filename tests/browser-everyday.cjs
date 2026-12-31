@@ -1,0 +1,29 @@
+// Gastos habituales en dos toques y aviso de pagos cercanos, en Mi mes y En común. Solo requiere el servidor local.
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/yoelm/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const assert=require('node:assert/strict'),path=require('node:path'),auth=require('./browser-auth.cjs');const output=path.resolve(__dirname,'../test-results');let browser;
+(async()=>{browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',headless:true});const context=await browser.newContext({viewport:{width:390,height:900},serviceWorkers:'block',reducedMotion:'reduce'}),p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(8000);
+ await auth.useMemory(context);await p.clock.setFixedTime(new Date('2027-01-10T10:00:00'));await p.goto('http://localhost:4174');await p.getByRole('heading',{name:'Empecemos por tu mes.'}).waitFor();
+ const save=async()=>{await p.locator('#save-modal').click();await p.locator('#modal').waitFor({state:'hidden'});},read=k=>p.evaluate(k=>JSON.parse(JSON.parse(sessionStorage.getItem(k)).payload),k),seed=(k,data)=>p.evaluate(([k,d])=>{const r=JSON.parse(sessionStorage.getItem(k)||'{"schema":2,"revision":0}');r.payload=JSON.stringify(d);r.revision++;sessionStorage.setItem(k,JSON.stringify(r));},[k,data]);
+ const t=(id,type,name,amount,date,extra={})=>({id,type,name,amount,date,category:'',link:'',principal:0,...extra}),pay=(id,name,kind,amount,day)=>({id,name,kind,amount,day,start:'2026-12',end:'',periodAmounts:{}});
+ const wide=async()=>{for(const width of [320,390,1440]){await p.setViewportSize({width,height:900});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'ancho '+width);}await p.setViewportSize({width:390,height:900});};
+ assert.equal(await p.locator('.due-soon,.habit-row').count(),0);
+ await auth.go(p,'En común');await p.locator('[data-action=shared-create]').click();await p.locator('[name=shared-name]').fill('Casa');await p.locator('[name=startDate]').fill('2026-12-01');await save();
+ await p.locator('.balance').waitFor();const home=await read('mem:house:house1'),me=home.transactions[0]?.recordedBy||'alice';
+ home.commitments=[pay('l','Luz','variable',6000,11)];home.transactions=['2027-01-03','2027-01-08'].map((d,i)=>({id:'s'+i,type:'expense',name:'Mercadona',amount:5000,date:d,category:'Comida',contributorUid:'',recordedBy:me}));await seed('mem:house:house1',home);
+ await seed('mem:personal',{version:1,cycleDay:26,safetyBuffer:10000,setupDone:true,plans:{},fixed:[],loans:[],goals:[],commitments:[pay('g','Gimnasio','fixed',3000,12),pay('v','Visa','card',null,10)],transactions:[t('n','income','Nómina',200000,'2026-12-28',{payroll:'2027-01'}),t('a','variable','Gasolina del coche',4000,'2026-12-30',{category:'Transporte'}),t('b','variable','Gasolina del coche',4500,'2027-01-05',{category:'Transporte'})]});
+ await p.reload();const due=p.locator('.due-soon');await due.getByText('Luz').waitFor();
+ const lines=await due.locator('button').allInnerTexts();assert.equal(lines.length,3);assert.match(lines[0],/Hoy se cobra Visa[^]*Poner importe/);assert.match(lines[1],/Mañana se cobra Luz[^]*cuenta de casa[^]*unos 60,00/);assert.match(lines[2],/En 2 días se cobra Gimnasio[^]*30,00/);assert.doesNotMatch(lines[2],/unos/);
+ // La tarjeta no se pregunta dos veces; un toque abre ese pago.
+ assert.equal(await p.locator('.pending-strip[data-id=v]').count(),0);await wide();await p.screenshot({path:path.join(output,'everyday.png')});await due.locator('button').first().click();await p.locator('#modal').getByRole('heading',{name:/Visa/}).waitFor();await p.locator('#close-modal').click();
+ // Dos toques: el gasto y el importe.
+ await p.getByRole('button',{name:'Añadir Gasolina del coche'}).click();assert.equal(await p.evaluate(()=>document.activeElement.name),'quick-amount');await p.screenshot({path:path.join(output,'habit.png')});await p.keyboard.type('38.5');await save();
+ let last=(await read('mem:personal')).transactions.at(-1);assert.deepEqual([last.name,last.category,last.amount,last.date,last.type],['Gasolina del coche','Transporte',3850,'2027-01-10','variable']);
+ // Se puede cambiar el nombre sin tocar los anteriores.
+ await p.getByRole('button',{name:'Añadir Gasolina del coche'}).click();await p.locator('[name=quick-amount]').fill('5');await p.locator('#modal summary').click();await p.locator('[name=quick-concept]').fill('Parking');await save();last=(await read('mem:personal')).transactions;assert.equal(last.at(-1).name,'Parking');assert.equal(last.filter(x=>x.name==='Gasolina del coche').length,3);
+ // El de casa lleva a la cuenta común, con sus propios habituales.
+ await due.getByRole('button',{name:/Luz/}).click();await p.getByRole('button',{name:'Añadir Mercadona'}).waitFor();assert.match(await due.innerText(),/Mañana se cobra Luz/);await wide();await p.screenshot({path:path.join(output,'everyday-shared.png')});
+ await p.getByRole('button',{name:'Añadir Mercadona'}).click();assert.equal(await p.evaluate(()=>document.activeElement.name),'shared-amount');await p.keyboard.type('22');await save();last=(await read('mem:house:house1')).transactions.at(-1);assert.deepEqual([last.name,last.category,last.amount,last.date,last.type],['Mercadona','Comida',2200,'2027-01-10','expense']);
+ // En otro mes no hay avisos ni atajos.
+ await p.locator('#month').evaluate(e=>{e.value='2026-12';e.dispatchEvent(new Event('change',{bubbles:true}));});await p.waitForTimeout(300);assert.equal(await p.locator('.due-soon,.habit-row').count(),0);
+ assert.deepEqual(errors,[]);await browser.close();console.log('PASS gastos habituales y aviso de pagos cercanos.');
+})().catch(async error=>{console.error(error);await browser?.close();process.exit(1);});

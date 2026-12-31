@@ -1,14 +1,14 @@
-import {watchClientUpdates} from './client-update.js?v=27';
-import {createPersonalPlanning} from './planning-ui.js?v=27';
-import {personalView} from './simple-personal.js?v=27';
-import {dueText,createPaymentUI} from './payment-ui.js?v=27';
-import {glyph,categories,categoryIcon} from './visuals.js?v=27';
-import {chargeDate,cycleDay,cycleOf,periodKey,periodRange,periodLabel,inPeriod,monthName,usualStart,payrollMonth,applyPayroll} from './period.js?v=27';
-import {blank,cents,euros,localDate,planAt,summary,active,remaining,validate} from './finance.js?v=27';
-import {loanPrincipal,upgradeLoans} from './payments.js?v=27';
-import {createAccountStore} from './account-store.js?v=27';
-import {createAuthUI,friendlyError} from './auth-ui.js?v=27';
-import {createSharedFeature} from './shared-ui.js?v=27';
+import {watchClientUpdates} from './client-update.js?v=28';
+import {createPersonalPlanning} from './planning-ui.js?v=28';
+import {personalView} from './simple-personal.js?v=28';
+import {dueText,createPaymentUI} from './payment-ui.js?v=28';
+import {glyph,categories,categoryIcon} from './visuals.js?v=28';
+import {chargeDate,cycleDay,cycleOf,periodKey,periodRange,periodLabel,inPeriod,monthName,usualStart,payrollMonth,applyPayroll} from './period.js?v=28';
+import {blank,cents,euros,localDate,planAt,summary,active,remaining,validate} from './finance.js?v=28';
+import {loanPrincipal,upgradeLoans} from './payments.js?v=28';
+import {createAccountStore} from './account-store.js?v=28';
+import {createAuthUI,friendlyError} from './auth-ui.js?v=28';
+import {createSharedFeature} from './shared-ui.js?v=28';
 const $=s=>document.querySelector(s), key='bolsillo-v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(euros(n));
@@ -82,9 +82,10 @@ const longDate=date=>new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'long'
 const incomeKinds=[['payroll','Mi nómina'],['other','Otro ingreso (paga extra, devolución…)']];
 const payrollFree=(date,itemId='')=>!data.transactions.some(t=>t.id!==itemId&&t.payroll===payrollMonth(date,cycleDay(data)));
 function payrollHint(kind,date,itemId=''){if(!date)return '';if(kind!=='payroll')return 'Se suma a este mes, sin empezar uno nuevo.';return payrollFree(date,itemId)?`Empieza ${monthName(payrollMonth(date,cycleDay(data))).toLowerCase()}: desde el ${longDate(date)} hasta el día antes de tu próxima nómina.`:'Ese mes ya tiene su nómina. Si es una paga extra, elige «Otro ingreso».';}
-function quickPersonal(type,category='Otros',payroll=false){
+function quickPersonal(type,category='Otros',payroll=false,name=''){
  const date=defaultDate(payroll),choices=[['','No, es una compra suelta'],...data.fixed.map(i=>['fixed:'+i.id,i.name]),...(data.commitments||[]).filter(i=>['fixed','variable'].includes(i.kind)).map(i=>['bill:'+i.id,i.name])];
- dialog(type==='income'?'Añadir ingreso':'Añadir gasto',field('quick-amount','Importe (€)','','number','min="0.01" max="1000000000" step="0.01" required inputmode="decimal" class="amount-input"')+(type==='variable'?(choices.length>1?select('quick-recurring','¿Es un pago de cada mes?',choices,'')+'<p class="field-help">Si es uno de tus pagos de cada mes, elígelo para no contarlo dos veces.</p>':'')+'<label>Categoría</label><div class="form-categories">'+categories.map(([name,ico])=>`<button type="button" data-action="personal-category" data-category="${esc(name)}" aria-pressed="${category===name}">${glyph(ico)}<span>${name}</span></button>`).join('')+'</div><input type="hidden" name="quick-category" value="'+esc(category||'Otros')+'">':'')+(type==='income'?select('quick-kind','¿Qué has cobrado?',incomeKinds,payroll||looksLikePayday(date)?'payroll':'other')+field('quick-date','¿Qué día lo cobraste?',date,'date',`required max="${localDate()}"`)+'<p class="field-help" id="payroll-hint" aria-live="polite"></p>'+field('quick-concept','Concepto (opcional)','','text','maxlength="200"'):field('quick-concept','Concepto (opcional)','','text','maxlength="200"')+'<details class="form-options"><summary>Cambiar fecha</summary>'+field('quick-date','Fecha',date,'date',`required max="${localDate()}"`)+'</details>'),f=>{let opened='';return mutate(d=>{const choice=f.get('quick-recurring')||'',parts=choice.split(':'),linkedType=parts.shift(),link=parts.join(':'),recurring=linkedType==='fixed'?d.fixed.find(i=>i.id===link):d.commitments?.find(i=>i.id===link),date=f.get('quick-date');if(choice&&(!recurring||!active(recurring,periodKey(date,cycleOf(d)))))throw Error('Elige un pago de cada mes activo en la fecha de la compra.');const isPayroll=f.get('quick-kind')==='payroll',entry={id:id(),type:recurring?linkedType:type,name:f.get('quick-concept').trim()||recurring?.name||(type==='income'?isPayroll?'Nómina':'Ingreso':f.get('quick-category')||'Gasto'),amount:num(f,'quick-amount'),date,category:recurring?'':type==='variable'?f.get('quick-category')||'Otros':'',link:recurring?link:'',principal:0,...(recurring?{reconcile:true}:{})};applyPayroll(d,entry,isPayroll);opened=entry.payroll||'';d.transactions.push(entry);}).then(()=>{if(opened){setMonth(opened);render();}});},type==='income'?'Guardar ingreso':'Guardar gasto');
+ dialog(type==='income'?'Añadir ingreso':name?'Añadir '+name:'Añadir gasto',field('quick-amount','Importe (€)','','number','min="0.01" max="1000000000" step="0.01" required inputmode="decimal" class="amount-input"')+(name?'<details class="form-options"><summary>Cambiar nombre, categoría o fecha</summary>':'')+(type==='variable'?(choices.length>1?select('quick-recurring','¿Es un pago de cada mes?',choices,'')+'<p class="field-help">Si es uno de tus pagos de cada mes, elígelo para no contarlo dos veces.</p>':'')+'<label>Categoría</label><div class="form-categories">'+categories.map(([name,ico])=>`<button type="button" data-action="personal-category" data-category="${esc(name)}" aria-pressed="${category===name}">${glyph(ico)}<span>${name}</span></button>`).join('')+'</div><input type="hidden" name="quick-category" value="'+esc(category||'Otros')+'">':'')+(type==='income'?select('quick-kind','¿Qué has cobrado?',incomeKinds,payroll||looksLikePayday(date)?'payroll':'other')+field('quick-date','¿Qué día lo cobraste?',date,'date',`required max="${localDate()}"`)+'<p class="field-help" id="payroll-hint" aria-live="polite"></p>'+field('quick-concept','Concepto (opcional)','','text','maxlength="200"'):field('quick-concept','Concepto (opcional)',name,'text','maxlength="200"')+(name?'':'<details class="form-options"><summary>Cambiar fecha</summary>')+field('quick-date','Fecha',date,'date',`required max="${localDate()}"`)+'</details>'),f=>{let opened='';return mutate(d=>{const choice=f.get('quick-recurring')||'',parts=choice.split(':'),linkedType=parts.shift(),link=parts.join(':'),recurring=linkedType==='fixed'?d.fixed.find(i=>i.id===link):d.commitments?.find(i=>i.id===link),date=f.get('quick-date');if(choice&&(!recurring||!active(recurring,periodKey(date,cycleOf(d)))))throw Error('Elige un pago de cada mes activo en la fecha de la compra.');const isPayroll=f.get('quick-kind')==='payroll',entry={id:id(),type:recurring?linkedType:type,name:f.get('quick-concept').trim()||recurring?.name||(type==='income'?isPayroll?'Nómina':'Ingreso':f.get('quick-category')||'Gasto'),amount:num(f,'quick-amount'),date,category:recurring?'':type==='variable'?f.get('quick-category')||'Otros':'',link:recurring?link:'',principal:0,...(recurring?{reconcile:true}:{})};applyPayroll(d,entry,isPayroll);opened=entry.payroll||'';d.transactions.push(entry);}).then(()=>{if(opened){setMonth(opened);render();}});},type==='income'?'Guardar ingreso':'Guardar gasto');
+ if(name)$('[name=quick-amount]').focus();
  if(type==='income'){const refresh=()=>{$('#payroll-hint').textContent=payrollHint($('[name=quick-kind]').value,$('[name=quick-date]').value);};$('[name=quick-kind]').onchange=refresh;$('[name=quick-date]').onchange=refresh;refresh();}
 }
 // Nunca se propone una fecha futura, aunque se esté mirando un mes que aún no ha empezado.
@@ -131,6 +132,7 @@ document.addEventListener('click',e=>{
  if(action.startsWith('savings-')||action==='planning-next')return personalPlanning.action(action);
  if(action==='personal-cycle')return editCycle();
  if(action==='quick-expense')return quickPersonal('variable',el.dataset.category||'');
+ if(action==='quick-habit'){const last=data.transactions.find(t=>t.id===el.dataset.id);return last&&quickPersonal('variable',last.category||'Otros',false,last.name);}
  if(action==='setup-hide')return void mutate(d=>{d.setupDone=true;}).catch(error=>toast(friendlyError(error)));
  if(action==='quick-income')return quickPersonal('income');
  if(action==='quick-payroll')return quickPersonal('income','Otros',true);
