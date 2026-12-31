@@ -1,7 +1,7 @@
-import {summary} from './finance.js?v=29';
-import {sharedSummary,scheduledContributions,personalContributions,contributionPlan} from './shared-finance.js?v=29';
-import {cycleOf,periodKey,periodRange,shiftMonth,dueDate} from './period.js?v=29';
-import {pendingPayments} from './payments.js?v=29';
+import {summary} from './finance.js?v=30';
+import {sharedSummary,scheduledContributions,personalContributions,contributionPlan} from './shared-finance.js?v=30';
+import {cycleOf,periodKey,periodRange,shiftMonth,dueDate} from './period.js?v=30';
+import {pendingPayments} from './payments.js?v=30';
 export function nextPeriod({data,month,shared=false,ledgers=[],uid=''}){
  const next=shiftMonth(month,1),get=key=>shared?sharedSummary(data,key):summary(data,key,personalContributions(ledgers,uid,key)),current=get(month),future=get(next);
  const rows=(d,key,common)=>{const s=common?sharedSummary(d,key):summary(d,key);return [...(common?[]:[...s.fixedItems.map(i=>({...i,type:'fixed'})),...s.loanItems.map(i=>({...i,type:'loan'}))].map(i=>{const tx=s.tx.filter(t=>t.type===i.type&&t.link===i.id),paid=tx.reduce((sum,t)=>sum+t.amount,0);return {id:i.id,name:i.name,amount:tx.some(t=>t.reconcile)?paid:Math.max(i.amount,paid)};})),...s.pending.rows.map(r=>({id:r.item.id,name:r.item.name,amount:r.unknown?null:r.paid+r.pending})),...(common?(d.extraContributions||[]).filter(e=>e.start<=key&&e.end>=key).map(e=>({id:'extra:'+e.id,name:'Aportación extra · '+e.name,amount:Object.hasOwn(e.periodAmounts,key)?e.periodAmounts[key]:e.amount})):[])];};

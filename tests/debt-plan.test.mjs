@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {debtPlan,openLoans,paidAhead,simulateDebts} from '../debt-plan.js';
+const loan=(id,left,quota,rate=0,extra={})=>({id,name:id,accountId:'',place:'',left,quota,rate,periodAmounts:{},start:'2026-01',now:'2027-01',due:false,share:1,...extra}),done=(r,id)=>r.order.find(l=>l.id===id).done;
+test('sin adelantar nada, cada préstamo termina cuando toca',()=>{
+ const r=simulateDebts([loan('a',30000,10000),loan('b',100000,20000)],{rollover:false});assert.equal(done(r,'a'),3);assert.equal(done(r,'b'),5);assert.equal(r.months,5);assert.equal(r.interest,0);
+ // Con la cuota de este mes aún por cobrar, termina un mes antes.
+ assert.equal(done(simulateDebts([loan('a',30000,10000,0,{due:true})],{}),'a'),2);
+});
+test('la cuota liberada pasa al siguiente y el dinero no se crea ni se pierde',()=>{
+ const r=simulateDebts([loan('a',30000,10000),loan('b',100000,20000)],{});assert.equal(done(r,'a'),3);assert.equal(done(r,'b'),5);
+ const long=[loan('a',30000,10000),loan('b',300000,20000)];assert.equal(simulateDebts(long,{rollover:false}).months,15);assert.equal(simulateDebts(long,{}).months,11);
+ assert.equal(simulateDebts([loan('a',100000,10000)],{monthly:10000}).months,5);
+});
+test('el adelanto de este mes se reparte en orden sin pasarse de lo que se debe',()=>{
+ const r=simulateDebts([loan('grande',200000,10000),loan('chico',5000,1000)],{now:12000});assert.deepEqual(r.first.map(f=>[f.id,f.amount,f.left]),[['chico',5000,0],['grande',7000,193000]]);
+ assert.deepEqual(simulateDebts([loan('luego',5000,1000,0,{start:'2027-03'}),loan('ya',9000,1000)],{now:2000}).first.map(f=>f.id),['ya']);
+});
+test('el interés coincide con la amortización francesa',()=>{
+ // 10.000 € al 6 % en 24 meses: cuota 443,21 € e intereses 636,95 €.
+ const r=simulateDebts([loan('x',1000000,44321,6)],{});assert.ok(r.months===24||r.months===25);assert.ok(Math.abs(r.interest-63695)<100,String(r.interest));
+});
+test('propone el de más interés solo si ahorra de verdad',()=>{
+ const p=debtPlan([loan('barato',300000,10000,1),loan('caro',900000,20000,20)],{monthly:20000,now:20000});assert.equal(p.differs,true);assert.equal(p.suggested,'interest');assert.equal(p.plan.first[0].id,'caro');assert.ok(p.saves>5000&&p.cheaper>0&&p.sooner>0);
+ assert.equal(debtPlan([loan('barato',300000,10000,1),loan('caro',900000,20000,20)],{monthly:20000,strategy:'quick'}).chosen,'quick');
+ const same=debtPlan([loan('a',100000,10000),loan('b',200000,10000)],{monthly:5000,strategy:'interest'});assert.equal(same.differs,false);assert.equal(same.chosen,'quick');
+});
+test('una cuota que no cubre los intereses no termina, y adelantar puede arreglarlo',()=>{
+ const bad=[loan('m',1000000,5000,12)];assert.equal(debtPlan(bad,{}).plan.finished,false);assert.equal(debtPlan(bad,{}).sooner,0);assert.equal(debtPlan(bad,{monthly:50000}).plan.finished,true);
+});
+test('la parte de la cuenta de casa no paga préstamos personales',()=>{
+ const mine=loan('mio',300000,10000),house=share=>loan('casa',10000,10000,0,{accountId:'h',share});
+ assert.equal(simulateDebts([mine,house(0)],{}).months,30);assert.equal(simulateDebts([mine,house(1)],{}).months,16);assert.equal(simulateDebts([mine,house(.5)],{}).months,21);
+ assert.ok(simulateDebts([loan('casa2',300000,10000,0,{accountId:'h',share:0}),house(0)],{}).months<30);
+});
+test('lee los préstamos vivos y lo adelantado este mes',()=>{
+ const item=(id,extra={})=>({id,name:id,kind:'loan',amount:10000,day:5,start:'2026-12',end:'',periodAmounts:{},balance:50000,balanceDate:'2027-01-09',rate:5,...extra});
+ const data={cycleDay:26,transactions:[],commitments:[item('a'),item('fin',{end:'2026-12'}),item('pagado',{settled:true}),{...item('luz'),kind:'variable'},item('b',{day:20,fundingPlans:[{start:'2026-12',memberUids:['yo','ella']}],amortizations:[{date:'2027-01-08',amount:3001,from:'half'},{date:'2027-01-08',amount:500,from:'mine',by:'yo'},{date:'2027-01-08',amount:700,from:'mine',by:'ella'},{date:'2026-11-08',amount:900,from:'mine',by:'yo'}]})]};
+ const list=openLoans(data,{today:'2027-01-10',accountId:'h',uid:'yo'});assert.deepEqual(list.map(l=>[l.id,l.left,l.due,l.share]),[['a',50000,false,0],['b',50000,true,.5]]);
+ assert.equal(paidAhead(data,{today:'2027-01-10',cycle:26,shared:true,uid:'yo'}),2000);assert.equal(paidAhead({commitments:[{amortizations:[{date:'2027-01-08',amount:300},{date:'2027-01-08',amount:50,from:'none'}]}]},{today:'2027-01-10',cycle:26}),300);
+});

@@ -1,4 +1,4 @@
-import {daysBetween,inPeriod,periodRange,shiftMonth} from './period.js?v=29';
+import {daysBetween,inPeriod,periodRange,shiftMonth} from './period.js?v=30';
 const keyOf=t=>(t.category||'Otros').trim().toLowerCase()||'otros';
 // Compras agrupadas por categoría, de más a menos gasto.
 export function spendingGroups(items){

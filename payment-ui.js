@@ -1,8 +1,8 @@
-import {applyHistoricalDate,bindHistoricalDate} from './shared-history-ui.js?v=29';
-import {paymentKinds,pendingPayments,paymentRemaining,fundingPlan,amortizeLoan,amortizationEstimate,loanPrincipal,setFunding,removePayment,paymentLink} from './payments.js?v=29';
-import {chargeDate,daysBetween,cycleOf,inPeriod,periodRange,dueDate,monthName,periodKey,periodLabel,shiftMonth} from './period.js?v=29';
-import {cents,euros,localDate} from './finance.js?v=29';
-import {glyph,categoryIcon,shortDate} from './visuals.js?v=29';
+import {applyHistoricalDate,bindHistoricalDate} from './shared-history-ui.js?v=30';
+import {paymentKinds,pendingPayments,paymentRemaining,fundingPlan,amortizeLoan,amortizationEstimate,loanPrincipal,setFunding,removePayment,paymentLink} from './payments.js?v=30';
+import {chargeDate,daysBetween,cycleOf,inPeriod,periodRange,dueDate,monthName,periodKey,periodLabel,shiftMonth} from './period.js?v=30';
+import {cents,euros,localDate} from './finance.js?v=30';
+import {glyph,categoryIcon,shortDate} from './visuals.js?v=30';
 const kindChoices={fixed:'Fijo',variable:'Cambia',card:'Tarjeta',loan:'Préstamo'};
 const kindLabels={fixed:'Siempre lo mismo',variable:'Cambia cada mes',card:'Tarjeta de crédito',loan:'Préstamo'};
 // Cuándo toca cada pago. Si ya se apuntó el cargo, se dice que está cobrado.
@@ -25,14 +25,14 @@ export function createPaymentUI({ui,context,prefix}){
  function amortize(month,id){
   const ctx=context(),item=ctx.data.commitments.find(i=>i.id===id);if(!item)return;
   const before=paymentRemaining(item,ctx.data.transactions,cycleOf(ctx.data)),now=periodKey(localDate(),cycleOf(ctx.data)),next=shiftMonth(now,1),pair=ctx.shared&&ctx.members?.length===2,half=pair&&fundingPlan(item,now)?.memberUids.length===2;
-  const source=ctx.shared?[...(pair?[['half','A medias entre los dos']]:[]),['account','De la cuenta de casa'],['none','Ya está apuntado']]:[['account','De mi mes'],['none','Ya está apuntado']];
+  const source=ctx.shared?[...(pair?[['half','A medias entre los dos']]:[]),['mine','Lo pongo yo'],['account','De la cuenta de casa'],['none','Ya está apuntado']]:[['account','De mi mes'],['none','Ya está apuntado']];
   dialog('Amortizar '+item.name,field('amortize-amount','¿Cuánto has amortizado? (€)','','number','min="0.01" max="1000000000" step="0.01" required inputmode="decimal" class="amount-input"')+select('amortize-mode','¿Qué reduces?',[['quota','Cuota: pago menos cada mes'],['term','Plazo: termino antes']],'quota')+'<div id="amortize-result"></div>'+select('amortize-source','¿De dónde sale el dinero?',source,half?'half':'account')+'<details class="form-options" id="amortize-more"><summary>Ajustar total y fechas</summary>'+field('amortize-after','Queda por pagar después (€)','','number','min="0" max="1000000000" step="0.01" required inputmode="decimal"')+`<p class="field-help">Antes quedaban unos ${money(before)}. Si tu banco dice otra cifra, pon la del banco.</p>`+field('amortize-date','¿Qué día amortizaste?',localDate(),'date',`required ${ctx.shared?`min="${ctx.data.startDate}"`:''} max="${localDate()}"`)+field('amortize-from','La cuota cambia desde',next<item.start?item.start:next,'month',`required min="${item.start}"`)+'</details>',f=>{
    const amount=cents(f.get('amortize-amount')),after=cents(f.get('amortize-after')),date=f.get('amortize-date'),origin=f.get('amortize-source'),data=structuredClone(ctx.data),at=data.commitments.findIndex(i=>i.id===id),mode=after===0?'all':f.get('amortize-mode');
    const changed=amortizeLoan(item,ctx.data.transactions,{before:Math.max(before,after+amount),after,month:f.get('amortize-from'),mode,amount:cents(f.get('amortize-quota')||0),end:f.get('amortize-end'),date:localDate()});
-   changed.amortizations=[...(item.amortizations||[]),{date,amount,mode}];data.commitments[at]=changed;
+   changed.amortizations=[...(item.amortizations||[]),{date,amount,mode,from:origin,by:ctx.uid||''}];data.commitments[at]=changed;
    const name='Amortización · '+item.name;
    if(origin!=='none')data.transactions.push(ctx.shared?{id:crypto.randomUUID(),type:'expense',name,amount,date,category:'Préstamo',contributorUid:'',recordedBy:ctx.uid}:{id:crypto.randomUUID(),type:'variable',name,amount,date,category:'Préstamos',link:'',principal:0});
-   if(origin==='half'){const key=periodKey(date,cycleOf(ctx.data));data.extraContributions=[...(data.extraContributions||[]),{id:crypto.randomUUID(),name,amount,start:key,end:key,memberUids:ctx.members.map(m=>m.uid),periodAmounts:{}}];}
+   if(['half','mine'].includes(origin)){const key=periodKey(date,cycleOf(ctx.data));data.extraContributions=[...(data.extraContributions||[]),{id:crypto.randomUUID(),name,amount,start:key,end:key,memberUids:origin==='mine'?[ctx.uid]:ctx.members.map(m=>m.uid),periodAmounts:{}}];}
    return ctx.save(data);
   },'Guardar amortización');
   const get=name=>document.querySelector(`[name="${name}"]`),result=document.querySelector('#amortize-result');let afterEdited=false;
