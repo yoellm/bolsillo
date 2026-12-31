@@ -1,14 +1,14 @@
-import {loanPrincipal} from './payments.js?v=28';
-import {applyHistoricalDate,bindHistoricalDate} from './shared-history-ui.js?v=28';
-import {createSharedPlanning,createExtraContributionUI} from './planning-ui.js?v=28';
-import {commonView} from './simple-shared.js?v=28';
-import {createPaymentUI} from './payment-ui.js?v=28';
-import {cycleDay,cycleOf,inPeriod,periodRange,periodLabel,periodKey,monthName,shiftMonth} from './period.js?v=28';
-import {glyph,categories,shortDate} from './visuals.js?v=28';
-import {createAccountStore} from './account-store.js?v=28';
-import {moveOpening,sharePayrolls,blankShared,validateShared,sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=28';
-import {localDate,euros,cents} from './finance.js?v=28';
-import {friendlyError} from './auth-ui.js?v=28';
+import {loanPrincipal} from './payments.js?v=29';
+import {applyHistoricalDate,bindHistoricalDate} from './shared-history-ui.js?v=29';
+import {createSharedPlanning,createExtraContributionUI} from './planning-ui.js?v=29';
+import {commonView} from './simple-shared.js?v=29';
+import {createPaymentUI} from './payment-ui.js?v=29';
+import {cycleDay,cycleOf,inPeriod,periodRange,periodLabel,periodKey,monthName,shiftMonth} from './period.js?v=29';
+import {glyph,categoryPicker,shortDate} from './visuals.js?v=29';
+import {createAccountStore} from './account-store.js?v=29';
+import {moveOpening,sharePayrolls,blankShared,validateShared,sharedSummary,personalContributions,contributionPlan} from './shared-finance.js?v=29';
+import {localDate,euros,cents} from './finance.js?v=29';
+import {friendlyError} from './auth-ui.js?v=29';
 
 export function createSharedFeature({user,service,ui,onChange,personalContext}){
   const {esc,money,head,button,row,empty,field,select,amountField,dialog,confirmAction,toast,download,showCurrentMonth=()=>{}}=ui;
@@ -60,7 +60,7 @@ export function createSharedFeature({user,service,ui,onChange,personalContext}){
       applyHistoricalDate(entry,next,f);if(entry.includedInOpeningBalance&&entry.date<next.startDate&&next.commitments?.find(i=>i.id===entry.commitmentId)?.kind==='loan')entry.principal=0;
       const index=next.transactions.findIndex(t=>t.id===entry.id);index<0?next.transactions.push(entry):next.transactions[index]=entry;return store.save(next,state.revision);
     });
-    function extras(){const type=document.querySelector('[name="shared-type"]').value;document.querySelector('#shared-recurring-fields').innerHTML=type==='expense'&&canLink&&(state.data.commitments||[]).some(i=>['fixed','variable'].includes(i.kind))?select('shared-recurring','¿Es un pago de cada mes?',[['','No, es una compra suelta'],...state.data.commitments.filter(i=>['fixed','variable'].includes(i.kind)).map(i=>[i.id,i.name])],item.commitmentId||'')+'<p class="field-help">El total real sustituye a la previsión solo en el mes de la compra.</p>':'';document.querySelector('#shared-move-extra').innerHTML=type==='contribution'?select('shared-contributor','¿Quién aporta?',a.memberUids.map(uid=>[uid,uid===user.uid?'Yo':a.memberEmails[uid].split('@')[0]]),item.contributorUid||user.uid):type==='expense'?'<label>Categoría</label><div class="form-categories">'+categories.map(([name,icon])=>`<button type="button" data-action="shared-category" data-category="${esc(name)}" aria-pressed="${(item.category||category)===name}">${glyph(icon)}<span>${name}</span></button>`).join('')+'</div><input type="hidden" name="shared-category" value="'+esc(item.category||category)+'">':'';}
+    function extras(){const type=document.querySelector('[name="shared-type"]').value;document.querySelector('#shared-recurring-fields').innerHTML=type==='expense'&&canLink&&(state.data.commitments||[]).some(i=>['fixed','variable'].includes(i.kind))?select('shared-recurring','¿Es un pago de cada mes?',[['','No, es una compra suelta'],...state.data.commitments.filter(i=>['fixed','variable'].includes(i.kind)).map(i=>[i.id,i.name])],item.commitmentId||'')+'<p class="field-help">El total real sustituye a la previsión solo en el mes de la compra.</p>':'';document.querySelector('#shared-move-extra').innerHTML=type==='contribution'?select('shared-contributor','¿Quién aporta?',a.memberUids.map(uid=>[uid,uid===user.uid?'Yo':a.memberEmails[uid].split('@')[0]]),item.contributorUid||user.uid):type==='expense'?categoryPicker({name:'shared-category',action:'shared-category',value:item.category||category||'',own:state.data.transactions.filter(t=>t.type==='expense'&&!t.name.startsWith('Amortización ·')).map(t=>t.category).filter(Boolean).slice(-40),esc}):'';}
     // Quien transfiere el mismo día que cobra puede estar pagando ya el mes siguiente.
     let chosenPeriod=item.period||'';
     function periods(){const box=document.querySelector('#shared-period-box');if(!box)return;const date=document.querySelector('[name="shared-date"]').value;if(!date)return;const base=periodKey(date,cycleOf(state.data)),mine=document.querySelector('[name="shared-contributor"]').value===user.uid,own=mine?periodKey(date,cycleOf(personalContext().data)):base,keys=[shiftMonth(base,-1),base,shiftMonth(base,1)],value=keys.includes(chosenPeriod)?chosenPeriod:!item.id&&keys.includes(own)?own:base;box.innerHTML=select('shared-period','¿Para qué mes es?',keys.map(key=>[key,monthName(key)]),value);box.querySelector('select').onchange=e=>{chosenPeriod=e.target.value;};}

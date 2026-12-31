@@ -1,7 +1,7 @@
-import {glyph} from './visuals.js?v=28';
-import {active} from './finance.js?v=28';
-import {pendingPayments} from './payments.js?v=28';
-import {chargeDate,daysBetween,inPeriod,periodKey,shiftMonth} from './period.js?v=28';
+import {glyph} from './visuals.js?v=29';
+import {active} from './finance.js?v=29';
+import {pendingPayments} from './payments.js?v=29';
+import {chargeDate,daysBetween,inPeriod,periodKey,shiftMonth} from './period.js?v=29';
 const plain=name=>name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 // Compras que se repiten: al menos dos veces en los últimos 90 días, primero las más frecuentes.
 export function habits(transactions,isPurchase,today,limit=3){

@@ -1,12 +1,12 @@
-import {extraContributionsHTML} from './planning-ui.js?v=28';
-import {contributionPlan} from './shared-finance.js?v=28';
-import {sharedSummary} from './shared-finance.js?v=28';
-import {comparisonText,compareSpending,spendingGroups} from './spending.js?v=28';
-import {notAsked,dueNotice,dueSoon,habitButtons,habits} from './everyday.js?v=28';
-import {cycleOf,inPeriod} from './period.js?v=28';
-import {localDate} from './finance.js?v=28';
-import {savingAdvice} from './saving-advice.js?v=28';
-import {glyph,categoryIcon,shortDate} from './visuals.js?v=28';
+import {extraContributionsHTML} from './planning-ui.js?v=29';
+import {contributionPlan} from './shared-finance.js?v=29';
+import {sharedSummary} from './shared-finance.js?v=29';
+import {comparisonText,compareSpending,spendingGroups} from './spending.js?v=29';
+import {notAsked,dueNotice,dueSoon,habitButtons,habits} from './everyday.js?v=29';
+import {cycleOf,inPeriod} from './period.js?v=29';
+import {localDate} from './finance.js?v=29';
+import {savingAdvice} from './saving-advice.js?v=29';
+import {glyph,categoryIcon,shortDate} from './visuals.js?v=29';
 // Una fila del mes: el importe a la vista y, al tocarla, su detalle.
 // Categorías de gasto que se abren para ver cada compra.
 export function spendingDetail(items,line,{esc,money}){return spendingGroups(items).map(g=>`<details class="spend-group"><summary><span class="category-symbol">${glyph(categoryIcon(g.category))}</span><span class="line-copy"><strong>${esc(g.category)}</strong><small>${g.items.length===1?'1 compra':g.items.length+' compras'}</small></span><strong class="row-amount">−${money(g.total)}</strong></summary>${g.items.map(line).join('')}</details>`).join('')||'<p class="field-help">Aún no hay compras apuntadas este mes.</p>';}
