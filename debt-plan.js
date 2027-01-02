@@ -1,5 +1,5 @@
-import {chargeDate,inPeriod,monthName,periodKey,shiftMonth,cycleOf} from './period.js?v=31';
-import {fundingPlan,paymentLink,paymentRemaining} from './payments.js?v=31';
+import {chargeDate,inPeriod,monthName,periodKey,shiftMonth,cycleOf} from './period.js?v=32';
+import {fundingPlan,paymentLink,paymentRemaining} from './payments.js?v=32';
 const LIMIT=600;
 const isLoan=i=>i.kind==='loan'&&!i.settled;
 // Préstamos vivos de una lista de pagos. share: parte de la cuota que sale de tu bolsillo.

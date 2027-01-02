@@ -79,7 +79,7 @@ Las cuentas comunes usan `households/{householdId}` (metadatos y dos miembros co
 
 La envoltura Firestore admite `schema: 1` y `schema: 2` al leer; los nuevos guardados usan `schema: 2`. Las reglas impiden volver a una envoltura anterior. Esto evita que una pestaña antigua reescriba datos nuevos perdiendo vínculos de recibos o capital amortizado. Tras esta actualización, ambos miembros deben recargar la página. El formato JSON exportado mantiene `version: 1` con campos opcionales nuevos, por lo que las copias anteriores siguen siendo importables.
 
-Firestore usa caché solo en memoria; los datos financieros de las cuentas no se guardan en localStorage ni IndexedDB. La autenticación se conserva durante la sesión de la pestaña, también al recargar; al cerrar la pestaña o la app tendrás que entrar de nuevo. Cerrar sesión vacía datos y formularios. En dispositivos compartidos, cierra sesión al terminar. Las contraseñas las gestiona Firebase Authentication.
+Firestore usa caché solo en memoria; los datos financieros de las cuentas no se guardan en localStorage ni IndexedDB. La sesión se conserva en el dispositivo al cerrar la app hasta pulsar Cerrar sesión. Si al entrar se quita «Mantener la sesión abierta», dura hasta cerrar la pestaña. `node tests/browser-session.cjs` lo comprueba con el SDK real, un perfil de navegador temporal y respuestas de acceso simuladas. Cerrar sesión vacía datos y formularios. En dispositivos compartidos, cierra sesión al terminar. Las contraseñas las gestiona Firebase Authentication.
 
 La copia JSON exportada contiene datos sin cifrar: guárdala de forma privada y no la subas a GitHub. Si existe la copia local `bolsillo-v1` de la primera versión, no se adopta ni se sube automáticamente. En Ajustes puedes descargarla, importarla explícitamente a la cuenta actual o eliminarla. Al importar, restaurar, cargar demo o reiniciar se reemplazan los datos de esa cuenta en todos sus dispositivos, previa confirmación.
 
@@ -87,7 +87,7 @@ Cada guardado es una transacción con revisión esperada; si otro dispositivo ca
 
 La conexión usa long polling de Firestore para soportar redes que retienen respuestas en streaming. Cada fase inicial (sesión o primera lectura) tiene un límite de espera de 12 segundos: si no responde, se muestra un error con Reintentar y Salir y volver a entrar, sin dar por vacíos los datos ni guardarlos encima. Reintentar renueva el token de sesión, cancela suscripciones anteriores y descarta intentos obsoletos. La respuesta tardía de una lectura válida puede recuperar la vista automáticamente.
 
-Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 31.
+Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 32.
 
 ## Publicar en otro repositorio de GitHub
 

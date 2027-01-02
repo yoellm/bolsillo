@@ -1,17 +1,21 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import {getAuth,setPersistence,browserSessionPersistence,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,reload,getIdToken} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import {getAuth,setPersistence,browserLocalPersistence,browserSessionPersistence,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,reload,getIdToken} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {initializeFirestore,memoryLocalCache,doc,collection,query,where,onSnapshot,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
-import {firebaseConfig} from './firebase-config.js?v=31';
+import {firebaseConfig} from './firebase-config.js?v=32';
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 auth.languageCode='es';
 // Los datos financieros no se persisten en disco ni se comparten entre cuentas.
 // Long polling evita respuestas retenidas indefinidamente por proxies o antivirus.
 const db=initializeFirestore(app,{localCache:memoryLocalCache(),experimentalForceLongPolling:true});
-export async function initialize(){await setPersistence(auth,browserSessionPersistence);if(auth.currentUser)await refreshUser();}
+// Recupera la sesión guardada sin cambiar dónde está. Solo consulta al servidor si falta verificar
+// el correo o al reintentar; si la sesión ya no vale, se pide entrar de nuevo.
+export async function initialize(retry=false){await auth.authStateReady();if(auth.currentUser&&(retry||!auth.currentUser.emailVerified))try{await refreshUser();}catch(error){if(auth.currentUser)throw error;}}
+// remember: la sesión sigue abierta al cerrar la app. Si no, dura hasta cerrar la pestaña.
+const keep=remember=>setPersistence(auth,remember?browserLocalPersistence:browserSessionPersistence);
 export const watchUser=callback=>onAuthStateChanged(auth,callback);
-export const login=(email,password)=>signInWithEmailAndPassword(auth,email,password);
-export async function register(email,password){const result=await createUserWithEmailAndPassword(auth,email,password);await sendEmailVerification(result.user);return result;}
+export async function login(email,password,remember=true){await keep(remember);return signInWithEmailAndPassword(auth,email,password);}
+export async function register(email,password,remember=true){await keep(remember);const result=await createUserWithEmailAndPassword(auth,email,password);await sendEmailVerification(result.user);return result;}
 export const resetPassword=email=>sendPasswordResetEmail(auth,email);
 export const verifyEmail=()=>sendEmailVerification(auth.currentUser);
 export async function refreshUser(){if(!auth.currentUser)return null;await reload(auth.currentUser);await getIdToken(auth.currentUser,true);return auth.currentUser;}
