@@ -1,15 +1,15 @@
-import {watchClientUpdates} from './client-update.js?v=33';
-import {createPersonalPlanning} from './planning-ui.js?v=33';
-import {monthAdvice,personalView} from './simple-personal.js?v=33';
-import {POT,debtPlan,debtView,ensurePot,potOf,potThisMonth,setPot,takeFromPot,tryView,openLoans,paidAhead} from './debt-plan.js?v=33';
-import {dueText,createPaymentUI} from './payment-ui.js?v=33';
-import {glyph,categories,categoryIcon,categoryPicker} from './visuals.js?v=33';
-import {chargeDate,cycleDay,cycleOf,periodKey,periodRange,periodLabel,inPeriod,monthName,usualStart,payrollMonth,applyPayroll} from './period.js?v=33';
-import {blank,cents,euros,localDate,planAt,summary,active,remaining,validate} from './finance.js?v=33';
-import {loanPrincipal,upgradeLoans} from './payments.js?v=33';
-import {createAccountStore} from './account-store.js?v=33';
-import {createAuthUI,friendlyError} from './auth-ui.js?v=33';
-import {createSharedFeature} from './shared-ui.js?v=33';
+import {watchClientUpdates} from './client-update.js?v=34';
+import {createPersonalPlanning} from './planning-ui.js?v=34';
+import {monthAdvice,personalView} from './simple-personal.js?v=34';
+import {POT,debtPlan,debtView,ensurePot,potOf,potThisMonth,setPot,takeFromPot,tryView,openLoans,paidAhead,pendingHalves} from './debt-plan.js?v=34';
+import {dueText,createPaymentUI} from './payment-ui.js?v=34';
+import {glyph,categories,categoryIcon,categoryPicker} from './visuals.js?v=34';
+import {chargeDate,cycleDay,cycleOf,periodKey,periodRange,periodLabel,inPeriod,monthName,usualStart,payrollMonth,applyPayroll} from './period.js?v=34';
+import {blank,cents,euros,localDate,planAt,summary,active,remaining,validate} from './finance.js?v=34';
+import {loanPrincipal,upgradeLoans} from './payments.js?v=34';
+import {createAccountStore} from './account-store.js?v=34';
+import {createAuthUI,friendlyError} from './auth-ui.js?v=34';
+import {createSharedFeature} from './shared-ui.js?v=34';
 const $=s=>document.querySelector(s), key='bolsillo-v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(euros(n));
@@ -39,8 +39,11 @@ const personalPlanning=createPersonalPlanning({context:()=>({data,month,uid:acco
 const paymentUI=createPaymentUI({prefix:'personal-pay',ui:{debtPot:()=>potOf(data),esc,money,button,field,select,dialog,confirmAction},context:()=>({data,save:next=>save(next),shared:false})});
 function home(){return personalView({data,month,summary:getSummary(month),ready:personalComplete(),shared:sharedFeature,ui:{head,money,button,esc,row,empty},paymentView:recurringView,debts:debtTotals()});}
 // Los préstamos propios y los de la cuenta de casa, juntos.
-function allLoans(){const today=localDate(),uid=account?.uid||'';return [...openLoans(data,{today}),...(sharedFeature?.sharedStatus||[]).flatMap(a=>openLoans(a.data,{today,accountId:a.id,place:'De la cuenta de casa',uid}))];}
-function debtTotals(){const loans=allLoans();let ready='';if(loans.length&&personalComplete()&&potOf(data)){const s=debtState(),call=s.save&&s.plan.plan.calls[0];if(call&&!call.month&&s.pot>=call.cost)ready=call.name;}return {count:loans.length,left:loans.reduce((sum,l)=>sum+l.left,0),ready};}
+function allLoans(){const today=localDate(),uid=account?.uid||'';return [...openLoans(data,{today}),...(sharedFeature?.sharedStatus||[]).flatMap(a=>openLoans(a.data,{today,accountId:a.id,place:'De la cuenta de casa',uid,members:a.members}))];}
+function debtTotals(){const loans=allLoans();let ready='',readyHalf=false;if(loans.length&&personalComplete()&&potOf(data)){const s=debtState(),call=s.save&&s.plan.plan.calls[0];if(call&&!call.month&&s.pot>=call.cost){ready=call.name;readyHalf=call.half;}}return {count:loans.length,left:loans.reduce((sum,l)=>sum+l.left,0),ready,readyHalf,halves:myHalves()};}
+function myHalves(){return pendingHalves(sharedFeature?.sharedStatus||[],{uid:account?.uid||'',known:data.debtPlan?.halves||[]});}
+// Tu pareja apuntó que habéis pagado un préstamo: tu mitad se descuenta de donde digas, una sola vez.
+function debtHalf(halfId){const h=myHalves().find(h=>h.id===halfId);if(!h)return;const saved=potOf(data);dialog('Tu mitad de '+h.name,`<p>Tu pareja ha apuntado que habéis adelantado este préstamo. Tu mitad son <strong>${money(h.amount)}</strong>.</p>`+select('half-source','¿De dónde salió?',[...(saved>=h.amount?[['pot',`De lo que he guardado (${money(saved)})`]]:[]),['month','De mi mes'],['none','Ya está apuntado, o no lo puse yo']],saved>=h.amount?'pot':'month'),f=>mutate(d=>{const from=f.get('half-source');if(from==='pot')takeFromPot(d,h.amount);if(from==='month')d.transactions.push({id:id(),type:'variable',name:'Amortización · '+h.name,amount:h.amount,date:h.date,category:'Préstamos',link:'',principal:0});d.debtPlan={...d.debtPlan,halves:[...(d.debtPlan?.halves||[]),h.id]};}),'Guardar');}
 function debtState(){
  const today=localDate(),cycle=cycleOf(data),now=periodKey(today,cycle),loans=allLoans(),saved=data.debtPlan||{},save=saved.way!=='monthly',pot=potOf(data),already=save?potThisMonth(data,{today,cycle}):paidAhead(data,{today,cycle})+(sharedFeature?.sharedStatus||[]).reduce((sum,a)=>sum+paidAhead(a.data,{today,cycle,shared:true,uid:account?.uid}),0);
  const {advice}=monthAdvice({data,month:now,summary:getSummary(now),shared:sharedFeature}),known=['starter','estimate'].includes(advice.status)&&getSummary(now).actualIncome>0,suggestion=known?advice.total+(save?0:already):null,reason=known?'':advice.status==='pending'?'Faltan importes de este mes. Ponlos en Mi mes y te diré cuánto te sobra, o escribe tú la cantidad.':'Registra tu nómina en Mi mes y te diré cuánto te sobra, o escribe tú la cantidad.';
@@ -57,11 +60,11 @@ function saveDebtMoney(amount){const call=debtState().plan.plan.calls[0];dialog(
 function editDebtSaving(s){const call=s.plan.plan.calls[0];dialog('¿Cuánto puedes guardar?',field('debt-monthly','Cada mes, además de las cuotas (€)',euros(s.monthly),'number','min="0" max="1000000000" step="0.01" required inputmode="decimal" class="amount-input"')+(s.suggestion!==null?`<p class="field-help">Según tus datos, este mes te sobran unos ${money(s.suggestion)}.</p>`:'')+field('debt-pot','¿Cuánto tienes ya guardado para esto? (€)',euros(s.pot),'number','min="0" max="1000000000" step="0.01" required inputmode="decimal"')+'<p class="field-help">Cambiar esta cifra no afecta a tu mes. Para apuntar lo que guardas ahora, usa «He guardado». No cuentes el dinero de imprevistos.</p>',f=>mutate(d=>{d.debtPlan={...d.debtPlan,monthly:num(f,'debt-monthly')};const pot=num(f,'debt-pot');if(pot!==s.pot)setPot(d,pot,call?.cost);}),'Calcular');}
 function editDebtMoney(){const s=debtState();if(s.save)return editDebtSaving(s);dialog('¿Cuánto puedes adelantar?',field('debt-monthly','Cada mes, además de las cuotas (€)',euros(s.monthly),'number','min="0" max="1000000000" step="0.01" required inputmode="decimal" class="amount-input"')+(s.suggestion!==null?`<p class="field-help">Según tus datos, este mes te sobran unos ${money(s.suggestion)}.</p>`:'')+field('debt-lump','Solo este mes, de una vez (€)',s.lump?euros(s.lump):'','number','min="0" max="1000000000" step="0.01" inputmode="decimal"')+'<p class="field-help">Por ejemplo, una paga extra o parte de tus ahorros. No uses todo: deja algo para imprevistos.</p>',f=>mutate(d=>{d.debtPlan={...d.debtPlan,monthly:num(f,'debt-monthly'),lump:cents(f.get('debt-lump')||0),lumpMonth:s.now};}),'Calcular');}
 // Abre el préstamo donde esté: en tus pagos o en la cuenta de casa.
-function debtAction(verb,el){const {id:loan,account:where,amount,fee}=el.dataset;if(where)sharedFeature?.select(where);const run=name=>where?sharedFeature?.action('shared-pay-'+name,loan,currentMonth('shared')):paymentUI.action('personal-pay-'+name,loan,currentMonth('home'));
+function debtAction(verb,el){const {id:loan,account:where,amount,fee,half}=el.dataset;if(where)sharedFeature?.select(where);const run=name=>where?sharedFeature?.action('shared-pay-'+name,loan,currentMonth('shared')):paymentUI.action('personal-pay-'+name,loan,currentMonth('home'));
  if(verb==='open')return run('amount');
  if(verb==='rate'||verb==='fee'){run('edit');const more=$('#loan-more');if(more){more.open=true;$(`[name=payment-${verb}]`).focus();}return;}
  if(verb==='zero')return void Promise.resolve(run('zero')).then(()=>toast('Apuntado: al 0 %.')).catch(error=>toast(friendlyError(error)));
- run('amortize');const input=$('[name=amortize-amount]');if(!input)return;input.value=euros(Number(amount));$('[name=amortize-mode]').value='term';if(where)$('[name=amortize-source]').value='mine';if(fee!==undefined){$('[name=amortize-source]').value='pot';$('[name=amortize-fee]').value=Number(fee)?euros(Number(fee)):'';}input.dispatchEvent(new Event('input'));}
+ run('amortize');const input=$('[name=amortize-amount]');if(!input)return;input.value=euros(Number(amount));$('[name=amortize-mode]').value='term';if(where)$('[name=amortize-source]').value=half?'half':'mine';if(fee!==undefined){$('[name=amortize-source]').value=half?'pot-half':'pot';$('[name=amortize-fee]').value=Number(fee)?euros(Number(fee)):'';}input.dispatchEvent(new Event('input'));}
 function more(){return head('Más','')+'<section class="more-menu">'+[['cycle','Mi nómina','Qué día cobras y cuándo empieza tu mes','down'],['payments','Pagos de cada mes','Lo que pagas tú: móvil, seguros, tarjeta, préstamos','card'],['debts','Quitarme los préstamos','Cuánto guardar, cuándo llamar al banco y cuándo acabas','loans'],['goals','Ahorro','Lo que apartas y para qué','goals'],['plan','Presupuesto','Opcional: límites para comida, ocio y otros gastos','plan'],['help','Cómo funciona','Qué apuntar y de dónde salen los números','check'],['settings','Ajustes','Tu cuenta, instalar en el móvil y copias','settings']].map(([id,title,sub,ico])=>`<button class="menu-line" ${id==='cycle'?'data-action="personal-cycle"':`data-page="${id}"`} aria-label="${esc(title)}"><span class="category-symbol">${glyph(ico)}</span><span class="line-copy"><strong>${title}</strong><small>${sub}</small></span>${glyph('chevron')}</button>`).join('')+'</section>';}
 function help(){return head('Cómo funciona','Lo justo para usar Bolsillo cada día.')+`<section class="panel help-list">${[['Tu mes va de nómina a nómina','Cuando cobres, pulsa Añadir ingreso y elige Mi nómina. Ese día empieza tu mes nuevo.'],['Lo que se repite, una sola vez','Alquiler, móvil, tarjeta o préstamos se añaden una vez en Pagos de cada mes. Se descuentan solos: no hace falta apuntarlos cuando te los cobran.'],['Lo del día a día, al momento','Apunta la compra, la gasolina o un café con Añadir gasto. Es lo único que tienes que hacer a menudo.'],['Te quedan','Es lo que has cobrado menos tus pagos, tus compras, lo que pones en la cuenta de casa y lo que ahorras. En Así va tu mes toca cada línea para ver el detalle o cambiarlo.'],['La cuenta de casa','En En común van los gastos y préstamos de los dos. De tu mes solo se descuenta lo que pones tú, no cada gasto de casa.'],['Si un mes es distinto','Toca el pago y cambia el importe solo para ese mes, o indica que ese mes no se cobra.'],['Bolsillo no mueve dinero','No está conectada a tu banco. Los números salen de lo que apuntáis.']].map(([title,text])=>`<div><h2>${title}</h2><p>${text}</p></div>`).join('')}</section>`;}
 const typeNames={variable:'Compra o gasto',fixed:'Gasto fijo',loan:'Préstamo',income:'Ingreso',saving:'Ahorro',shared:'Cuenta de casa',bill:'Pago de cada mes'};
@@ -169,6 +172,7 @@ document.addEventListener('click',e=>{
  if(action==='legacy-export'){const copy=legacyCopy();if(copy)download(copy,'bolsillo-copia-local-anterior.json');return;}
  if(action==='legacy-import'){const copy=legacyCopy();if(!copy)return;try{const imported=validate(JSON.parse(copy));confirmAction('Importar datos anteriores',`Se reemplazarán los datos de ${account.email} por la copia local anterior. Hazlo solo si esos datos son tuyos. La copia local se conserva.`,()=>save(imported));}catch{toast('La copia local no es válida. Descárgala para revisarla.');}return;}
  if(action==='legacy-delete'){confirmAction('Eliminar copia local anterior','Se borrará únicamente la copia de la versión antigua de este navegador. Los datos de la cuenta no cambian.',()=>{localStorage.removeItem(key);render();});return;}
+ if(action==='debt-half')return debtHalf(el.dataset.id);
  if(action==='debt-money')return editDebtMoney();
  if(action==='debt-save')return saveDebtMoney(Number(el.dataset.amount)||0);
  if(action==='debt-way')return void mutate(d=>{d.debtPlan={...d.debtPlan,way:el.dataset.id};}).catch(error=>toast(friendlyError(error)));

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {debtPlan,openLoans,paidAhead,simulateDebts,tryDebts,earlyFee,potOf,setPot,takeFromPot,ensurePot,potThisMonth} from '../debt-plan.js';
+import {debtPlan,openLoans,paidAhead,simulateDebts,pendingHalves,tryDebts,earlyFee,potOf,setPot,takeFromPot,ensurePot,potThisMonth} from '../debt-plan.js';
 const loan=(id,left,quota,rate=0,extra={})=>({id,name:id,accountId:'',place:'',left,quota,rate,periodAmounts:{},start:'2026-01',now:'2027-01',due:false,share:1,...extra}),done=(r,id)=>r.order.find(l=>l.id===id).done;
 test('sin adelantar nada, cada préstamo termina cuando toca',()=>{
  const r=simulateDebts([loan('a',30000,10000),loan('b',100000,20000)],{rollover:false});assert.equal(done(r,'a'),3);assert.equal(done(r,'b'),5);assert.equal(r.months,5);assert.equal(r.interest,0);
@@ -36,7 +36,7 @@ test('la parte de la cuenta de casa no paga préstamos personales',()=>{
 test('lee los préstamos vivos y lo adelantado este mes',()=>{
  const item=(id,extra={})=>({id,name:id,kind:'loan',amount:10000,day:5,start:'2026-12',end:'',periodAmounts:{},balance:50000,balanceDate:'2027-01-09',rate:5,...extra});
  const data={cycleDay:26,transactions:[],commitments:[item('a'),item('fin',{end:'2026-12'}),item('pagado',{settled:true}),{...item('luz'),kind:'variable'},item('b',{day:20,fundingPlans:[{start:'2026-12',memberUids:['yo','ella']}],amortizations:[{date:'2027-01-08',amount:3001,from:'half'},{date:'2027-01-08',amount:500,from:'mine',by:'yo'},{date:'2027-01-08',amount:700,from:'mine',by:'ella'},{date:'2026-11-08',amount:900,from:'mine',by:'yo'}]})]};
- const list=openLoans(data,{today:'2027-01-10',accountId:'h',uid:'yo'});assert.deepEqual(list.map(l=>[l.id,l.left,l.due,l.share]),[['a',50000,false,0],['b',50000,true,.5]]);
+ const list=openLoans(data,{today:'2027-01-10',accountId:'h',uid:'yo'});assert.deepEqual(list.map(l=>[l.id,l.left,l.due,l.share]),[['a',50000,false,0],['b',25000,true,1]]);
  assert.equal(paidAhead(data,{today:'2027-01-10',cycle:26,shared:true,uid:'yo'}),2000);assert.equal(paidAhead({commitments:[{amortizations:[{date:'2027-01-08',amount:300},{date:'2027-01-08',amount:50,from:'none'}]}]},{today:'2027-01-10',cycle:26}),300);
 });
 test('meter más dinero se compara con pagar solo las cuotas',()=>{
@@ -68,4 +68,16 @@ test('la comisión usa el dato propio o el máximo habitual, sin pasar de los in
 test('el dinero guardado suma ahorros, resta lo usado y no gasta de más',()=>{
  const d={goals:[],transactions:[]};assert.equal(potOf(d),0);ensurePot(d,5000);d.transactions.push({type:'saving',link:'debt-pot',amount:3000,date:'2027-01-08'},{type:'saving',link:'otro',amount:900,date:'2027-01-08'});assert.equal(potOf(d),3000);
  takeFromPot(d,2000);assert.equal(potOf(d),1000);assert.throws(()=>takeFromPot(d,1001));setPot(d,7000);assert.equal(potOf(d),7000);setPot(d,500);assert.equal(potOf(d),500);assert.equal(potThisMonth(d,{today:'2027-01-10',cycle:26}),3000);assert.ok(d.goals[0].initial>=0);
+});
+test('en los préstamos de casa de dos personas solo cuenta tu mitad',()=>{
+ const data={cycleDay:26,transactions:[],commitments:[{id:'s',name:'Sofá',kind:'loan',amount:5001,day:20,start:'2026-12',end:'',periodAmounts:{'2027-02':601,'2027-03':0},balance:60001,balanceDate:'2027-01-09',rate:0,rateKnown:true}]},read=(members,accountId='h')=>openLoans(data,{today:'2027-01-10',accountId,uid:'yo',members})[0];
+ const mine=read(2);assert.deepEqual([mine.half,mine.total,mine.left,mine.quota,mine.periodAmounts],[true,60001,30001,2501,{'2027-02':301,'2027-03':0}]);assert.deepEqual([read(1).half,read(1).left,read(2,'').half,read(2,'').left],[false,60001,false,60001]);
+ // Con la mitad guardada ya se puede llamar; al banco se le paga el total.
+ const call=simulateDebts([mine],{save:true,pot:30001}).calls[0];assert.deepEqual([call.month,call.cost,call.total],[0,30001,60001]);assert.equal(simulateDebts([mine],{now:10000}).first[0].total,20000);
+ // Cada mitad termina a la vez que el préstamo entero.
+ assert.equal(simulateDebts([mine],{}).months,simulateDebts([read(1)],{}).months);
+});
+test('la otra persona apunta su mitad una sola vez',()=>{
+ const accounts=[{data:{commitments:[{name:'Sofá',amortizations:[{id:'x',from:'pot-half',by:'yo',amount:60001,fee:600,date:'2027-01-10'},{from:'half',by:'yo',amount:100,date:'2027-01-10'}]}]}}];
+ assert.equal(pendingHalves(accounts,{uid:'yo'}).length,0);assert.equal(pendingHalves(accounts,{uid:'ella'})[0].amount,30300);assert.equal(pendingHalves(accounts,{uid:'ella',known:['x']}).length,0);
 });
