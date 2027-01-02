@@ -1,4 +1,4 @@
-import {dueDate,inPeriod,periodKey,periodRange,shiftMonth} from './period.js?v=32';
+import {dueDate,inPeriod,periodKey,periodRange,shiftMonth} from './period.js?v=33';
 export const paymentKinds={fixed:'Recibo fijo',variable:'Recibo variable',card:'Tarjeta de crédito',loan:'Préstamo'};
 export const fundingPlan=(item,month)=>(item.fundingPlans||[]).filter(p=>p.start<=month).sort((a,b)=>a.start.localeCompare(b.start)).at(-1);
 // Quién paga la cuota. Al cambiarlo vale desde la primera cuota, o solo desde un mes si se pide.
@@ -13,7 +13,7 @@ export function setFunding(item,start,members,month,fromMonth=false){
 export function validatePayments(items=[],transactions=[]){
  const money=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e12,month=s=>/^\d{4}-(0[1-9]|1[0-2])$/.test(s);
  if(!Array.isArray(items)||items.length>1000)throw Error('La lista de pagos no es válida.');
- const ids=new Set();for(const i of items){if(!i||typeof i.id!=='string'||!i.id||ids.has(i.id)||typeof i.name!=='string'||!i.name.trim()||i.name.length>200||!Object.hasOwn(paymentKinds,i.kind)||!(i.amount===null||money(i.amount))||!Number.isInteger(i.day)||i.day<1||i.day>31||!month(i.start)||(i.end&&(!month(i.end)||i.end<i.start))||!i.periodAmounts||typeof i.periodAmounts!=='object'||Array.isArray(i.periodAmounts)||Object.entries(i.periodAmounts).some(([m,v])=>!month(m)||!(v===null||money(v))))throw Error('Revisa los datos del recibo, tarjeta o préstamo.');ids.add(i.id);if(i.kind==='loan'&&(!money(i.balance)||!Number.isFinite(i.rate)||i.rate<0||i.rate>100||i.amount===null))throw Error('Revisa el capital y la cuota del préstamo.');}
+ const ids=new Set();for(const i of items){if(!i||typeof i.id!=='string'||!i.id||ids.has(i.id)||typeof i.name!=='string'||!i.name.trim()||i.name.length>200||!Object.hasOwn(paymentKinds,i.kind)||!(i.amount===null||money(i.amount))||!Number.isInteger(i.day)||i.day<1||i.day>31||!month(i.start)||(i.end&&(!month(i.end)||i.end<i.start))||!i.periodAmounts||typeof i.periodAmounts!=='object'||Array.isArray(i.periodAmounts)||Object.entries(i.periodAmounts).some(([m,v])=>!month(m)||!(v===null||money(v))))throw Error('Revisa los datos del recibo, tarjeta o préstamo.');ids.add(i.id);if(i.kind==='loan'&&(!money(i.balance)||!Number.isFinite(i.rate)||i.rate<0||i.rate>100||i.amount===null||i.fee!==undefined&&(!Number.isFinite(i.fee)||i.fee<0||i.fee>100)))throw Error('Revisa el capital y la cuota del préstamo.');}
  for(const item of items){
   if(item.kind==='loan'&&transactions.filter(t=>paymentLink(t)===item.id).reduce((sum,t)=>sum+(t.principal||0),0)>item.balance)throw Error('El capital amortizado supera el capital inicial del préstamo.');
   if(item.fundingPlans!==undefined){

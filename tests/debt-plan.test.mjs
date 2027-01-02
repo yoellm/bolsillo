@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {debtPlan,openLoans,paidAhead,simulateDebts,tryDebts} from '../debt-plan.js';
+import {debtPlan,openLoans,paidAhead,simulateDebts,tryDebts,earlyFee,potOf,setPot,takeFromPot,ensurePot,potThisMonth} from '../debt-plan.js';
 const loan=(id,left,quota,rate=0,extra={})=>({id,name:id,accountId:'',place:'',left,quota,rate,periodAmounts:{},start:'2026-01',now:'2027-01',due:false,share:1,...extra}),done=(r,id)=>r.order.find(l=>l.id===id).done;
 test('sin adelantar nada, cada préstamo termina cuando toca',()=>{
  const r=simulateDebts([loan('a',30000,10000),loan('b',100000,20000)],{rollover:false});assert.equal(done(r,'a'),3);assert.equal(done(r,'b'),5);assert.equal(r.months,5);assert.equal(r.interest,0);
@@ -48,4 +48,24 @@ test('meter más dinero se compara con pagar solo las cuotas',()=>{
 test('un préstamo al 0 % no es lo mismo que uno sin interés apuntado',()=>{
  const item=extra=>({id:'a',name:'a',kind:'loan',amount:1000,day:5,start:'2026-12',end:'',periodAmounts:{},balance:5000,balanceDate:'2027-01-09',rate:0,...extra}),known=extra=>openLoans({cycleDay:26,transactions:[],commitments:[item(extra)]},{today:'2027-01-10'})[0].rateKnown;
  assert.deepEqual([known({}),known({rateKnown:true}),known({rate:4})],[false,true,true]);
+});
+test('guardando se paga un préstamo entero cuando llega, con pocas llamadas',()=>{
+ const r=simulateDebts([loan('a',120000,10000)],{save:true,monthly:20000,now:20000});
+ // Mes m: guardado 200·(m+1), queda 1200−100·m. Llega en el mes 4: 1000 frente a 800.
+ assert.deepEqual(r.calls.map(c=>[c.id,c.month,c.amount]),[['a',4,80000]]);assert.equal(r.months,4);assert.equal(r.first.length,0);
+ const two=simulateDebts([loan('tv',15000,10000),loan('b',200000,10000)],{save:true,monthly:10000,now:10000});assert.deepEqual(two.calls.map(c=>c.id),['b']);assert.equal(two.order.find(l=>l.id==='tv').called,false);
+ assert.equal(simulateDebts([loan('a',120000,10000)],{save:true,pot:121000}).calls[0].month,0);
+ const slow=simulateDebts([loan('x',900000,20000,8)],{monthly:10000,now:10000}),save=simulateDebts([loan('x',900000,20000,8)],{save:true,monthly:10000,now:10000});assert.ok(save.interest>slow.interest&&save.months>=slow.months&&save.calls.length===1);
+});
+test('lo guardado de la cuenta de casa no paga préstamos personales',()=>{
+ const r=simulateDebts([loan('casa',10000,10000,0,{accountId:'h',share:0}),loan('mio',300000,10000)],{save:true});assert.equal(r.calls.length,0);assert.equal(r.months,30);
+});
+test('la comisión usa el dato propio o el máximo habitual, sin pasar de los intereses',()=>{
+ assert.equal(earlyFee(loan('a',100000,10000,0,{rateKnown:true}),100000),0);assert.equal(earlyFee(loan('a',100000,10000,0,{rateKnown:true,fee:2}),100000),2000);assert.equal(earlyFee(loan('a',100000,10000,9,{rateKnown:true,fee:0}),100000),0);
+ assert.equal(earlyFee(loan('a',1000000,20000,8,{rateKnown:true}),1000000),10000);assert.equal(earlyFee(loan('a',100000,10000,12,{rateKnown:true}),100000),500);
+ const small=earlyFee(loan('a',100000,10000,.1,{rateKnown:true}),100000);assert.ok(small>0&&small<100);
+});
+test('el dinero guardado suma ahorros, resta lo usado y no gasta de más',()=>{
+ const d={goals:[],transactions:[]};assert.equal(potOf(d),0);ensurePot(d,5000);d.transactions.push({type:'saving',link:'debt-pot',amount:3000,date:'2027-01-08'},{type:'saving',link:'otro',amount:900,date:'2027-01-08'});assert.equal(potOf(d),3000);
+ takeFromPot(d,2000);assert.equal(potOf(d),1000);assert.throws(()=>takeFromPot(d,1001));setPot(d,7000);assert.equal(potOf(d),7000);setPot(d,500);assert.equal(potOf(d),500);assert.equal(potThisMonth(d,{today:'2027-01-10',cycle:26}),3000);assert.ok(d.goals[0].initial>=0);
 });

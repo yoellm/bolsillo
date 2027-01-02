@@ -87,7 +87,7 @@ Cada guardado es una transacción con revisión esperada; si otro dispositivo ca
 
 La conexión usa long polling de Firestore para soportar redes que retienen respuestas en streaming. Cada fase inicial (sesión o primera lectura) tiene un límite de espera de 12 segundos: si no responde, se muestra un error con Reintentar y Salir y volver a entrar, sin dar por vacíos los datos ni guardarlos encima. Reintentar renueva el token de sesión, cancela suscripciones anteriores y descarta intentos obsoletos. La respuesta tardía de una lectura válida puede recuperar la vista automáticamente.
 
-Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 32.
+Los módulos y estilos del cliente llevan una versión de URL común para evitar mezclar archivos antiguos con nuevos al actualizar. Antes de publicar cambios de cliente, ejecuta `npm run release:client -- 8` (o el siguiente número): actualiza importaciones, HTML y caché del service worker. Se mantienen los nombres de archivo para GitHub Pages; los parámetros `?v=` invalidan la caché HTTP. La versión de esta entrega es 33.
 
 ## Publicar en otro repositorio de GitHub
 
@@ -169,7 +169,7 @@ Con `resetMonthly`, cada mes empieza a 0. Sin él, pasa al mes siguiente solo lo
 
 ### Plan para quitar préstamos
 
-Más → Quitarme los préstamos (`debt-plan.js`) reúne los préstamos propios y los comunes y simula mes a mes cuotas, intereses y adelantos. Compara empezar por el más pequeño con empezar por el de más interés. Las cuotas liberadas pasan al siguiente; la parte de la cuenta común solo se usa en préstamos comunes. La cantidad mensual sale de `savingAdvice` o de `debtPlan.monthly`; `lump` vale solo durante `lumpMonth`. «¿Y si metes más dinero?» (`tryDebts`) compara cualquier cantidad, mensual o de una vez, con pagar solo las cuotas; no guarda nada hasta elegirla. `rateKnown` distingue un préstamo al 0 % de uno sin interés apuntado. Es orientativo: no incluye comisiones.
+Más → Quitarme los préstamos (`debt-plan.js`) reúne los préstamos propios y los comunes y simula mes a mes cuotas, intereses y adelantos. Compara empezar por el más pequeño con empezar por el de más interés. Las cuotas liberadas pasan al siguiente; la parte de la cuenta común solo se usa en préstamos comunes. La cantidad mensual sale de `savingAdvice` o de `debtPlan.monthly`; `lump` vale solo durante `lumpMonth`. «¿Y si metes más dinero?» (`tryDebts`) compara cualquier cantidad, mensual o de una vez, con pagar solo las cuotas; no guarda nada hasta elegirla. Por defecto (`debtPlan.way` distinto de `monthly`) el plan guarda en el objetivo `debt-pot` y paga un préstamo entero cuando llega (`simulateDebts` con `save`); `goal.spent` lleva lo ya usado. La comisión sale de `commitment.fee` (%) o, sin dato, de `earlyFee`: 1 %, o 0,5 % en el último año, sin superar los intereses pendientes. `rateKnown` distingue un préstamo al 0 % de uno sin interés apuntado. Es orientativo.
 
 ### Gastos habituales y pagos cercanos
 
