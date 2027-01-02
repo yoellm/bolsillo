@@ -1,5 +1,5 @@
-import {chargeDate,inPeriod,monthName,periodKey,shiftMonth,cycleOf} from './period.js?v=34';
-import {fundingPlan,paymentLink,paymentRemaining} from './payments.js?v=34';
+import {chargeDate,inPeriod,monthName,periodKey,shiftMonth,cycleOf} from './period.js?v=35';
+import {fundingPlan,paymentLink,paymentRemaining} from './payments.js?v=35';
 const LIMIT=600;
 const isLoan=i=>i.kind==='loan'&&!i.settled;
 // Lo guardado para quitar préstamos es un objetivo de ahorro más: baja de Mi mes al apartarlo,

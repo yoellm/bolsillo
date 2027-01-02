@@ -1,9 +1,9 @@
-import {applyHistoricalDate,bindHistoricalDate} from './shared-history-ui.js?v=34';
-import {paymentKinds,pendingPayments,paymentRemaining,fundingPlan,amortizeLoan,amortizationEstimate,loanPrincipal,setFunding,removePayment,paymentLink} from './payments.js?v=34';
-import {chargeDate,daysBetween,cycleOf,inPeriod,periodRange,dueDate,monthName,periodKey,periodLabel,shiftMonth} from './period.js?v=34';
-import {takeFromPot} from './debt-plan.js?v=34';
-import {cents,euros,localDate} from './finance.js?v=34';
-import {glyph,categoryIcon,shortDate} from './visuals.js?v=34';
+import {applyHistoricalDate,bindHistoricalDate} from './shared-history-ui.js?v=35';
+import {paymentKinds,pendingPayments,paymentRemaining,fundingPlan,amortizeLoan,amortizationEstimate,loanPrincipal,setFunding,removePayment,paymentLink} from './payments.js?v=35';
+import {chargeDate,daysBetween,cycleOf,inPeriod,periodRange,dueDate,monthName,periodKey,periodLabel,shiftMonth} from './period.js?v=35';
+import {takeFromPot} from './debt-plan.js?v=35';
+import {cents,euros,localDate} from './finance.js?v=35';
+import {glyph,categoryIcon,shortDate} from './visuals.js?v=35';
 const kindChoices={fixed:'Fijo',variable:'Cambia',card:'Tarjeta',loan:'Préstamo'};
 const kindLabels={fixed:'Siempre lo mismo',variable:'Cambia cada mes',card:'Tarjeta de crédito',loan:'Préstamo'};
 // Cuándo toca cada pago. Si ya se apuntó el cargo, se dice que está cobrado.

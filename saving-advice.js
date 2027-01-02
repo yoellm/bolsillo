@@ -1,5 +1,5 @@
-import {daysBetween,periodRange,inPeriod,shiftMonth} from './period.js?v=34';
-import {paymentLink} from './payments.js?v=34';
+import {daysBetween,periodRange,inPeriod,shiftMonth} from './period.js?v=35';
+import {paymentLink} from './payments.js?v=35';
 // Un recibo sin importe se estima con el más alto de los tres meses anteriores.
 export function guessPending(rows,transactions,month,cycle){
  let amount=0,unknown=0;

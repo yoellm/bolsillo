@@ -1,11 +1,11 @@
-import {glyph,categoryIcon,shortDate} from './visuals.js?v=34';
-import {comparisonText,compareSpending} from './spending.js?v=34';
-import {cycleOf,daysBetween,inPeriod,isOpen,periodLabel,periodRange,shiftMonth,usualStart} from './period.js?v=34';
-import {localDate} from './finance.js?v=34';
-import {guessPending,savingAdvice} from './saving-advice.js?v=34';
-import {notAsked,dueNotice,dueSoon,habitButtons,habits} from './everyday.js?v=34';
-import {sharedSummary} from './shared-finance.js?v=34';
-import {askAmounts,spendingDetail,monthLine,setupGuide} from './simple-shared.js?v=34';
+import {glyph,categoryIcon,shortDate} from './visuals.js?v=35';
+import {comparisonText,compareSpending} from './spending.js?v=35';
+import {cycleOf,daysBetween,inPeriod,isOpen,periodLabel,periodRange,shiftMonth,usualStart} from './period.js?v=35';
+import {localDate} from './finance.js?v=35';
+import {guessPending,savingAdvice} from './saving-advice.js?v=35';
+import {notAsked,dueNotice,dueSoon,habitButtons,habits} from './everyday.js?v=35';
+import {sharedSummary} from './shared-finance.js?v=35';
+import {askAmounts,spendingDetail,monthLine,setupGuide} from './simple-shared.js?v=35';
 // La cantidad recomendada, a la vista y con un botón para apuntarla.
 function savingCard(advice,{guess,missing,ownUnknown,saved},{money,button}){
  if(advice.status==='pending')return `<section class="saving-card"><div><h2>¿Cuánto puedo ahorrar?</h2><p>${advice.message}</p></div>${button(ownUnknown?'personal-show-payments':'goto-shared',ownUnknown?'Poner mis importes':'Poner los de casa','secondary')}</section>`;

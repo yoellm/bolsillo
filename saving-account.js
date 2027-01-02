@@ -1,4 +1,4 @@
-import {cycleOf,inPeriod,periodKey,periodRange,shiftMonth} from './period.js?v=34';
+import {cycleOf,inPeriod,periodKey,periodRange,shiftMonth} from './period.js?v=35';
 export function savingAccountPlan(data,month){const a=data.savingsAccount;if(!a||month<a.start)return 0;return a.monthlyAmount;}
 // Lo guardado para quitar préstamos se gasta aparte y no cuenta en esta cuenta.
 const counted=(t,a)=>t.type==='saving'&&t.link!=='debt-pot'&&(t.date>a.date||t.date===a.date&&!(a.includedSavingIds||[]).includes(t.id));

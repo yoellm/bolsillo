@@ -21,3 +21,8 @@ test('el aviso resume lo que no cabe y escapa los nombres',()=>{
  const ui={esc:s=>String(s).replace(/</g,'&lt;'),money:n=>n/100+' €'},rows=[1,2,3,4,5].map(n=>({item:{name:'<b>'+n},id:'i',action:'x',date:'2027-01-11',amount:100}));
  const html=dueNotice(rows,'2027-01-10',ui);assert.equal(html.match(/<button/g).length,3);assert.match(html,/Mañana se cobra &lt;b>1/);assert.match(html,/Y 2 más/);assert.equal(dueNotice([],'2027-01-10',ui),'');
 });
+test('la aplicación instalada tiene una identidad propia en yoellm.github.io',async()=>{
+ // id se resuelve contra el dominio, no contra la carpeta: con «./» coincidiría con otras aplicaciones del mismo GitHub.
+ const {readFile}=await import('node:fs/promises'),m=JSON.parse(await readFile(new URL('../manifest.webmanifest',import.meta.url),'utf8')),start=new URL(m.start_url,'https://yoellm.github.io/bolsillo/manifest.webmanifest');
+ assert.equal(new URL(m.id,start.origin).href,'https://yoellm.github.io/bolsillo/');assert.equal(start.href,'https://yoellm.github.io/bolsillo/');
+});
